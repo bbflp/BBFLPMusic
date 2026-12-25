@@ -9,7 +9,11 @@ struct Track: Identifiable, Codable, Hashable {
     var fileName: String
     var coverName: String?
     var dateAdded: Date = Date()
+    // Optional fields keep libraries created by r1.0-r1.2 readable.
+    var contentHash: String?
+    var isFavorite: Bool?
 
+    var favorite: Bool { isFavorite ?? false }
     var fileURL: URL { AppPaths.music.appendingPathComponent(fileName) }
     var coverURL: URL? {
         guard let coverName = coverName else { return nil }
