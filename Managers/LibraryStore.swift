@@ -85,7 +85,7 @@ final class LibraryStore: ObservableObject {
     func add(_ tracks: [Track], to playlistID: UUID) {
         guard let i = playlists.firstIndex(where: { $0.id == playlistID }) else { return }
         var existing = Set(playlists[i].trackIDs)
-        let additions = tracks.map(\\.id).filter { existing.insert($0).inserted }
+        let additions = tracks.map(\.id).filter { existing.insert($0).inserted }
         playlists[i].trackIDs.append(contentsOf: additions)
         save()
     }
@@ -108,7 +108,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func setQueue(_ tracks: [Track]) {
-        queueTrackIDs = tracks.map(\\.id)
+        queueTrackIDs = tracks.map(\.id)
         saveQueue()
     }
 
@@ -147,12 +147,12 @@ final class LibraryStore: ObservableObject {
             try JSONEncoder().encode(tracks).write(to: AppPaths.libraryJSON, options: .atomic)
             try JSONEncoder().encode(playlists).write(to: AppPaths.playlistsJSON, options: .atomic)
             saveQueue()
-        } catch { print("Save error: \\(error)") }
+        } catch { print("Save error: \(error)") }
     }
 
     private func saveQueue() {
         do { try JSONEncoder().encode(queueTrackIDs).write(to: AppPaths.queueJSON, options: .atomic) }
-        catch { print("Queue save error: \\(error)") }
+        catch { print("Queue save error: \(error)") }
     }
 
     private func load() {
@@ -166,7 +166,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func reconcileFiles() {
-        let missing = tracks.filter { !FileManager.default.fileExists(atPath: $0.fileURL.path) }.map(\\.id)
+        let missing = tracks.filter { !FileManager.default.fileExists(atPath: $0.fileURL.path) }.map(\.id)
         if !missing.isEmpty { deleteTracks(missing) } else { save() }
     }
 }
