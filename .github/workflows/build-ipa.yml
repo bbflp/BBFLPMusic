@@ -2,9 +2,9 @@ name: Build IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, r1.2-stability]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -38,3 +38,11 @@ jobs:
           name: build-log
           path: build.log
           if-no-files-found: ignore
+      - name: Publish IPA release
+        if: github.ref == 'refs/heads/r1.2-stability'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="r1.2-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" BBFLPMusic.ipa --target "$GITHUB_SHA" --title "r1.2 Stability - build ${GITHUB_RUN_NUMBER}" --notes "Unsigned IPA for sideloading." --latest
