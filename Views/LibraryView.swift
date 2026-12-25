@@ -53,8 +53,25 @@ struct LibraryView: View {
                     ForEach(visible) { track in
                         Button { player.play(track) } label: { TrackRow(track: track) }
                             .buttonStyle(.plain).listRowBackground(Color.clear)
+                            .contextMenu {
+                                Menu("Добавить в плейлист") {
+                                    ForEach(library.playlists) { playlist in
+                                        Button(playlist.name) { library.add(track, to: playlist.id) }
+                                    }
+                                }.disabled(library.playlists.isEmpty)
+                                Button(role: .destructive) {
+                                    if let index = library.tracks.firstIndex(where: { $0.id == track.id }) {
+                                        player.clearIfCurrent(track)
+                                        library.delete(at: IndexSet(integer: index))
+                                    }
+                                } label: { Label("Удалить трек", systemImage: "trash") }
+                            }
                     }
-                    .onDelete { library.delete(at: $0, from: visible) }
+                    .onDelete { offsets in
+                        let snapshot = visible
+                        for index in offsets { player.clearIfCurrent(snapshot[index]) }
+                        library.delete(at: offsets, from: snapshot)
+                    }
                 }
                 .listStyle(.plain)
             }
