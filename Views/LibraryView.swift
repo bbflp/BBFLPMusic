@@ -13,14 +13,18 @@ struct LibraryView: View {
     @State private var showResult = false
     @State private var imported = 0
     @State private var pickerDismissed = true
-
     @State private var deleteCandidate: Track? = nil
     @State private var confirmDelete = false
+    @State private var selectionMode = false
+    @State private var selectedIDs = Set<UUID>()
+    @State private var favoritesOnly = false
 
     var visible: [Track] {
         let filtered = library.tracks.filter {
-            search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) ||
-            $0.artist.localizedCaseInsensitiveContains(search) || $0.album.localizedCaseInsensitiveContains(search)
+            (!favoritesOnly || $0.favorite) &&
+            (search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) ||
+             $0.artist.localizedCaseInsensitiveContains(search) ||
+             $0.album.localizedCaseInsensitiveContains(search))
         }
         switch sort {
         case 1: return filtered.sorted { $0.artist.localizedCaseInsensitiveCompare($1.artist) == .orderedAscending }
@@ -31,16 +35,25 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationView {
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 HStack {
-                    Text("Моя музыка").font(.largeTitle.bold())
+                    Text(favoritesOnly ? "Избранное" : "Моя музыка").font(.largeTitle.bold())
                     Spacer()
+                    Button { selectionMode.toggle(); selectedIDs.removeAll() } label: {
+                        Image(systemName: selectionMode ? "xmark" : "checklist")
+                            .font(.title3.bold()).padding(10).background(.ultraThinMaterial, in: Circle())
+                    }
+                    Button { favoritesOnly.toggle() } label: {
+                        Image(systemName: favoritesOnly ? "heart.fill" : "heart")
+                            .font(.title3.bold()).padding(10).background(.ultraThinMaterial, in: Circle())
+                    }.foregroundColor(favoritesOnly ? .pink : .primary)
                     Button { pickerDismissed = false; showImporter = true } label: {
-                        Image(systemName: "plus").font(.title3.bold()).padding(12)
+                        Image(systemName: "plus").font(.title3.bold()).padding(10)
                             .background(.ultraThinMaterial, in: Circle())
                     }.disabled(pending > 0)
                 }.padding(.horizontal)
-                if pending > 0 { ProgressView("Импорт: осталось \(pending)") }
+
+                if pending > 0 { ProgressView("Импорт: осталось \\(pending)") }
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundColor(.secondary)
                     TextField("Поиск музыки", text: $search)
@@ -52,27 +65,50 @@ struct LibraryView: View {
                 }
                 .padding(12).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
                 .padding(.horizontal)
+
                 List {
                     ForEach(visible) { track in
                         HStack(spacing: 8) {
-                            Button { player.play(track) } label: {
+                            if selectionMode {
+                                Button {
+                                    if selectedIDs.contains(track.id) { selectedIDs.remove(track.id) }
+                                    else { selectedIDs.insert(track.id) }
+                                } label: {
+                                    Image(systemName: selectedIDs.contains(track.id) ? "checkmark.circle.fill" : "circle")
+                                        .font(.title2).foregroundColor(selectedIDs.contains(track.id) ? .accentColor : .secondary)
+                                }.buttonStyle(.plain)
+                            }
+                            Button { player.play(track, queue: visible) } label: {
                                 TrackRow(track: track).contentShape(Rectangle())
                             }.buttonStyle(.plain)
+                            if track.favorite {
+                                Image(systemName: "heart.fill").font(.caption).foregroundColor(.pink)
+                            }
                             Menu {
-                                ForEach(library.playlists) { playlist in
-                                    Button("В плейлист: " + playlist.name) { library.add(track, to: playlist.id) }
+                                Button { player.playNext(track) } label: { Label("Следующим", systemImage: "text.line.first.and.arrowtriangle.forward") }
+                                Button { player.addToQueue(track) } label: { Label("В конец очереди", systemImage: "text.append") }
+                                Button { library.toggleFavorite(track) } label: {
+                                    Label(track.favorite ? "Убрать из избранного" : "В избранное",
+                                          systemImage: track.favorite ? "heart.slash" : "heart")
+                                }
+                                if !library.playlists.isEmpty {
+                                    Menu("Добавить в плейлист") {
+                                        ForEach(library.playlists) { playlist in
+                                            Button(playlist.name) { library.add(track, to: playlist.id) }
+                                        }
+                                    }
                                 }
                                 Button(role: .destructive) {
                                     deleteCandidate = track
                                     confirmDelete = true
                                 } label: { Label("Удалить трек", systemImage: "trash") }
                             } label: {
-                                Image(systemName: "ellipsis")
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Rectangle())
+                                Image(systemName: "ellipsis").frame(width: 40, height: 44).contentShape(Rectangle())
                             }.buttonStyle(.borderless)
-                        }.listRowBackground(Color.clear)
+                        }
+                        .listRowBackground(Color.clear)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button { player.playNext(track) } label: { Label("Следующим", systemImage: "text.line.first.and.arrowtriangle.forward") }.tint(.blue)
                             Button(role: .destructive) {
                                 deleteCandidate = track
                                 confirmDelete = true
@@ -86,6 +122,19 @@ struct LibraryView: View {
                     }
                 }
                 .listStyle(.plain)
+
+                if selectionMode {
+                    HStack {
+                        Text("Выбрано: \\(selectedIDs.count)").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Button("В очередь") { library.tracks.filter { selectedIDs.contains($0.id) }.forEach(player.addToQueue); selectedIDs.removeAll(); selectionMode = false }
+                            .disabled(selectedIDs.isEmpty)
+                        Button("В избранное") { library.tracks.filter { selectedIDs.contains($0.id) && !$0.favorite }.forEach(library.toggleFavorite); selectedIDs.removeAll(); selectionMode = false }
+                            .disabled(selectedIDs.isEmpty)
+                        Button(role: .destructive) { confirmBulkDelete = true } label: { Image(systemName: "trash") }
+                            .disabled(selectedIDs.isEmpty)
+                    }.padding(.horizontal, 16).padding(.vertical, 10).background(.ultraThinMaterial)
+                }
             }
             .padding(.top, 10)
             .navigationBarHidden(true)
@@ -107,23 +156,32 @@ struct LibraryView: View {
             }
             .confirmationDialog("Удалить трек?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Удалить", role: .destructive) {
-                    if let track = deleteCandidate, let index = library.tracks.firstIndex(where: { $0.id == track.id }) {
+                    if let track = deleteCandidate {
                         player.clearIfCurrent(track)
-                        library.delete(at: IndexSet(integer: index))
+                        library.deleteTracks([track.id])
                     }
                     deleteCandidate = nil
                 }
                 Button("Отмена", role: .cancel) { deleteCandidate = nil }
-            } message: {
-                Text(deleteCandidate?.title ?? "")
+            } message: { Text(deleteCandidate?.title ?? "") }
+            .confirmationDialog("Удалить выбранные треки?", isPresented: $confirmBulkDelete, titleVisibility: .visible) {
+                Button("Удалить \\(selectedIDs.count)", role: .destructive) {
+                    for track in library.tracks where selectedIDs.contains(track.id) { player.clearIfCurrent(track) }
+                    library.deleteTracks(Array(selectedIDs))
+                    selectedIDs.removeAll()
+                    selectionMode = false
+                }
+                Button("Отмена", role: .cancel) {}
             }
             .alert("Результат импорта", isPresented: $showResult) {
                 Button("OK", role: .cancel) { imported = 0; errors = [] }
             } message: {
-                Text("Добавлено: \(imported)\n" + errors.joined(separator: "\n"))
+                Text("Добавлено: \\(imported)\\n" + errors.joined(separator: "\\n"))
             }
         }
     }
+
+    @State private var confirmBulkDelete = false
 }
 
 struct TrackRow: View {
@@ -145,7 +203,6 @@ func timeString(_ seconds: TimeInterval) -> String {
     guard seconds.isFinite else { return "0:00" }
     return String(format: "%d:%02d", Int(seconds) / 60, Int(seconds) % 60)
 }
-
 
 struct MusicDocumentPicker: UIViewControllerRepresentable {
     let onPick: ([URL]) -> Void
