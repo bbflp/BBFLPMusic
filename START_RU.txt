@@ -1,0 +1,7 @@
+1. Создайте пустой репозиторий на github.com/new с именем BBFLPMusic.
+2. Распакуйте архив. Загрузите содержимое папки проекта в корень репозитория через uploading an existing file. Скрытую папку .github можно не загружать.
+3. Если .github/workflows/build-ipa.yml отсутствует на GitHub, выберите Add file / Create new file, введите это полное имя и вставьте содержимое BUILD_WORKFLOW.txt. Commit changes.
+4. Actions / Build IPA / Run workflow / Run workflow. При добавлении workflow в main сборка также запускается автоматически.
+5. Откройте завершившийся запуск, скачайте BBFLPMusic-IPA в Artifacts и распакуйте ZIP с IPA.
+6. При ошибке скачайте build-log и передайте его в чат.
+IPA без подписи. Компиляция на macOS еще не проверена.

@@ -1,0 +1,77 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+  A00000000000000000000001 = { isa = PBXProject; attributes = { LastUpgradeCheck = 1500; TargetAttributes = { A00000000000000000000002 = { CreatedOnToolsVersion = 15.0; }; }; }; buildConfigurationList = A00000000000000000000010; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A00000000000000000000003; productRefGroup = A00000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000002,); };
+  A00000000000000000000002 = { isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000011; buildPhases = (A00000000000000000000020, A00000000000000000000021, A00000000000000000000022,); buildRules = (); dependencies = (); name = BBFLPMusic; productName = BBFLPMusic; productReference = A00000000000000000000005; productType = "com.apple.product-type.application"; };
+  A00000000000000000000003 = { isa = PBXGroup; children = (A00000000000000000000030, A00000000000000000000031, A00000000000000000000032, A00000000000000000000033, A00000000000000000000034, A00000000000000000000035, A00000000000000000000005,); sourceTree = "<group>"; };
+  A00000000000000000000004 = { isa = PBXGroup; children = (); name = Products; sourceTree = "<group>"; };
+  A00000000000000000000005 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BBFLPMusic.app; sourceTree = BUILT_PRODUCTS_DIR; };
+  A00000000000000000000030 = { isa = PBXGroup; path = Models; sourceTree = "<group>"; children = (A00000000000000000000101,A00000000000000000000102,); };
+  A00000000000000000000031 = { isa = PBXGroup; path = Managers; sourceTree = "<group>"; children = (A00000000000000000000103,A00000000000000000000104,); };
+  A00000000000000000000032 = { isa = PBXGroup; path = Views; sourceTree = "<group>"; children = (A00000000000000000000105,A00000000000000000000106,A00000000000000000000107,A00000000000000000000108,A00000000000000000000109,A00000000000000000000110,A00000000000000000000111,); };
+  A00000000000000000000033 = { isa = PBXGroup; path = Utilities; sourceTree = "<group>"; children = (A00000000000000000000112,A00000000000000000000113,A00000000000000000000114,); };
+  A00000000000000000000034 = { isa = PBXGroup; path = Resources; sourceTree = "<group>"; children = (A00000000000000000000115,); };
+  A00000000000000000000035 = { isa = PBXGroup; children = (A00000000000000000000116,); };
+  A00000000000000000000101 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Track.swift"; sourceTree = "<group>"; };
+  B00000000000000000000101 = { isa = PBXBuildFile; fileRef = A00000000000000000000101; };
+  A00000000000000000000102 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Playlist.swift"; sourceTree = "<group>"; };
+  B00000000000000000000102 = { isa = PBXBuildFile; fileRef = A00000000000000000000102; };
+  A00000000000000000000103 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryStore.swift"; sourceTree = "<group>"; };
+  B00000000000000000000103 = { isa = PBXBuildFile; fileRef = A00000000000000000000103; };
+  A00000000000000000000104 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioPlayerManager.swift"; sourceTree = "<group>"; };
+  B00000000000000000000104 = { isa = PBXBuildFile; fileRef = A00000000000000000000104; };
+  A00000000000000000000105 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MainView.swift"; sourceTree = "<group>"; };
+  B00000000000000000000105 = { isa = PBXBuildFile; fileRef = A00000000000000000000105; };
+  A00000000000000000000106 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryView.swift"; sourceTree = "<group>"; };
+  B00000000000000000000106 = { isa = PBXBuildFile; fileRef = A00000000000000000000106; };
+  A00000000000000000000107 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArtworkView.swift"; sourceTree = "<group>"; };
+  B00000000000000000000107 = { isa = PBXBuildFile; fileRef = A00000000000000000000107; };
+  A00000000000000000000108 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MiniPlayer.swift"; sourceTree = "<group>"; };
+  B00000000000000000000108 = { isa = PBXBuildFile; fileRef = A00000000000000000000108; };
+  A00000000000000000000109 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NowPlayingView.swift"; sourceTree = "<group>"; };
+  B00000000000000000000109 = { isa = PBXBuildFile; fileRef = A00000000000000000000109; };
+  A00000000000000000000110 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaylistView.swift"; sourceTree = "<group>"; };
+  B00000000000000000000110 = { isa = PBXBuildFile; fileRef = A00000000000000000000110; };
+  A00000000000000000000111 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PhotoPicker.swift"; sourceTree = "<group>"; };
+  B00000000000000000000111 = { isa = PBXBuildFile; fileRef = A00000000000000000000111; };
+  A00000000000000000000112 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppPaths.swift"; sourceTree = "<group>"; };
+  B00000000000000000000112 = { isa = PBXBuildFile; fileRef = A00000000000000000000112; };
+  A00000000000000000000113 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetadataExtractor.swift"; sourceTree = "<group>"; };
+  B00000000000000000000113 = { isa = PBXBuildFile; fileRef = A00000000000000000000113; };
+  A00000000000000000000114 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImportCoordinator.swift"; sourceTree = "<group>"; };
+  B00000000000000000000114 = { isa = PBXBuildFile; fileRef = A00000000000000000000114; };
+  A00000000000000000000115 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+  A00000000000000000000116 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BBFLPMusicApp.swift"; sourceTree = "<group>"; };
+  B00000000000000000000116 = { isa = PBXBuildFile; fileRef = A00000000000000000000116; };
+
+  A00000000000000000000020 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+   B00000000000000000000101,
+   B00000000000000000000102,
+   B00000000000000000000103,
+   B00000000000000000000104,
+   B00000000000000000000105,
+   B00000000000000000000106,
+   B00000000000000000000107,
+   B00000000000000000000108,
+   B00000000000000000000109,
+   B00000000000000000000110,
+   B00000000000000000000111,
+   B00000000000000000000112,
+   B00000000000000000000113,
+   B00000000000000000000114,
+   B00000000000000000000116,
+  ); runOnlyForDeploymentPostprocessing = 0; };
+  A00000000000000000000021 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  A00000000000000000000022 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  A00000000000000000000010 = { isa = XCConfigurationList; buildConfigurations = (A00000000000000000000040,A00000000000000000000041,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  A00000000000000000000011 = { isa = XCConfigurationList; buildConfigurations = (A00000000000000000000042,A00000000000000000000043,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  A00000000000000000000040 = { isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 15.0; SWIFT_VERSION = 5.0; }; name = Debug; };
+  A00000000000000000000041 = { isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 15.0; SWIFT_VERSION = 5.0; }; name = Release; };
+  A00000000000000000000042 = { isa = XCBuildConfiguration; buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = com.bbflp.music; PRODUCT_NAME = "$(TARGET_NAME)"; INFOPLIST_FILE = Resources/Info.plist; GENERATE_INFOPLIST_FILE = NO; TARGETED_DEVICE_FAMILY = 1; IPHONEOS_DEPLOYMENT_TARGET = 15.0; SWIFT_VERSION = 5.0; SDKROOT = iphoneos; }; name = Debug; };
+  A00000000000000000000043 = { isa = XCBuildConfiguration; buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = com.bbflp.music; PRODUCT_NAME = "$(TARGET_NAME)"; INFOPLIST_FILE = Resources/Info.plist; GENERATE_INFOPLIST_FILE = NO; TARGETED_DEVICE_FAMILY = 1; IPHONEOS_DEPLOYMENT_TARGET = 15.0; SWIFT_VERSION = 5.0; SDKROOT = iphoneos; }; name = Release; };
+ };
+ rootObject = A00000000000000000000001;
+}
