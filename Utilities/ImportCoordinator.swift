@@ -1,5 +1,6 @@
 import UIKit
 import Foundation
+import CryptoKit
 
 final class ImportCoordinator {
     static let shared = ImportCoordinator()
@@ -11,7 +12,7 @@ final class ImportCoordinator {
             defer { if granted { url.stopAccessingSecurityScopedResource() } }
             let ext = url.pathExtension.lowercased()
             guard ["mp3", "m4a", "wav", "flac"].contains(ext) else {
-                DispatchQueue.main.async { completion("Неподдерживаемый формат: \(ext)") }; return
+                DispatchQueue.main.async { completion("Неподдерживаемый формат: \\(ext)") }; return
             }
             AppPaths.prepare()
             let destination = AppPaths.music.appendingPathComponent(UUID().uuidString + "." + ext)
@@ -22,20 +23,39 @@ final class ImportCoordinator {
                 catch { copyError = error }
             }
             if let error = copyError ?? coordinationError {
-                DispatchQueue.main.async { completion("\(url.lastPathComponent): \(error.localizedDescription)") }; return
+                DispatchQueue.main.async { completion("\\(url.lastPathComponent): \\(error.localizedDescription)") }; return
             }
-            guard FileManager.default.fileExists(atPath: destination.path) else {
-                DispatchQueue.main.async { completion("Не удалось скопировать \(url.lastPathComponent)") }; return
+            guard let data = try? Data(contentsOf: destination) else {
+                try? FileManager.default.removeItem(at: destination)
+                DispatchQueue.main.async { completion("Не удалось прочитать \\(url.lastPathComponent)") }; return
+            }
+            let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            if store.containsContent(hash: hash) {
+                try? FileManager.default.removeItem(at: destination)
+                DispatchQueue.main.async { completion("Уже есть в библиотеке: \\(url.lastPathComponent)") }
+                return
             }
             MetadataExtractor.read(from: destination) { title, artist, album, duration, artwork in
                 var coverName: String?
                 if let data = artwork, let image = UIImage(data: data), let jpeg = image.jpegData(compressionQuality: 0.92) {
                     let name = UUID().uuidString + ".jpg"
-                    do { try jpeg.write(to: AppPaths.covers.appendingPathComponent(name)); coverName = name } catch { print(error) }
+                    do { try jpeg.write(to: AppPaths.covers.appendingPathComponent(name)); coverName = name }
+                    catch { print(error) }
                 }
-                let displayTitle = title == destination.deletingPathExtension().lastPathComponent ? url.deletingPathExtension().lastPathComponent : title
-                store.add(Track(title: displayTitle, artist: artist, album: album, duration: duration, fileName: destination.lastPathComponent, coverName: coverName))
-                completion(nil)
+                let displayTitle = title == destination.deletingPathExtension().lastPathComponent
+                    ? url.deletingPathExtension().lastPathComponent : title
+                let track = Track(title: displayTitle, artist: artist, album: album,
+                                  duration: duration, fileName: destination.lastPathComponent,
+                                  coverName: coverName, contentHash: hash)
+                DispatchQueue.main.async {
+                    if !store.add(track) {
+                        try? FileManager.default.removeItem(at: destination)
+                        if let coverName { try? FileManager.default.removeItem(at: AppPaths.covers.appendingPathComponent(coverName)) }
+                        completion("Уже есть в библиотеке: \\(url.lastPathComponent)")
+                    } else {
+                        completion(nil)
+                    }
+                }
             }
         }
     }
