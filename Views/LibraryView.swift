@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct LibraryView: View {
@@ -7,6 +8,11 @@ struct LibraryView: View {
     @State private var search = ""
     @State private var sort = 0
     @State private var showImporter = false
+    @State private var pending = 0
+    @State private var errors: [String] = []
+    @State private var showResult = false
+    @State private var imported = 0
+    @State private var pickerDismissed = true
 
     var visible: [Track] {
         let filtered = library.tracks.filter {
@@ -26,11 +32,12 @@ struct LibraryView: View {
                 HStack {
                     Text("Моя музыка").font(.largeTitle.bold())
                     Spacer()
-                    Button { showImporter = true } label: {
+                    Button { pickerDismissed = false; showImporter = true } label: {
                         Image(systemName: "plus").font(.title3.bold()).padding(12)
                             .background(.ultraThinMaterial, in: Circle())
-                    }
+                    }.disabled(pending > 0)
                 }.padding(.horizontal)
+                if pending > 0 { ProgressView("Импорт: осталось \(pending)") }
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundColor(.secondary)
                     TextField("Поиск музыки", text: $search)
@@ -53,12 +60,26 @@ struct LibraryView: View {
             }
             .padding(.top, 10)
             .navigationBarHidden(true)
-            .fileImporter(isPresented: $showImporter,
-                          allowedContentTypes: [.audio, .mp3, .mpeg4Audio, .wav],
-                          allowsMultipleSelection: true) { result in
-                if case .success(let urls) = result {
-                    urls.forEach { ImportCoordinator.shared.importURL($0, into: library) }
+            .sheet(isPresented: $showImporter, onDismiss: { pickerDismissed = true; if pending == 0 && imported + errors.count > 0 { showResult = true } }) {
+                MusicDocumentPicker { urls in
+                    showImporter = false
+                    guard !urls.isEmpty else { return }
+                    pending = urls.count
+                    imported = 0
+                    errors = []
+                    for url in urls {
+                        ImportCoordinator.shared.importURL(url, into: library) { error in
+                            if let error = error { errors.append(error) } else { imported += 1 }
+                            pending -= 1
+                            if pending == 0 && pickerDismissed { showResult = true }
+                        }
+                    }
                 }
+            }
+            .alert("Результат импорта", isPresented: $showResult) {
+                Button("OK", role: .cancel) { imported = 0; errors = [] }
+            } message: {
+                Text("Добавлено: \(imported)\n" + errors.joined(separator: "\n"))
             }
         }
     }
@@ -82,4 +103,23 @@ struct TrackRow: View {
 func timeString(_ seconds: TimeInterval) -> String {
     guard seconds.isFinite else { return "0:00" }
     return String(format: "%d:%02d", Int(seconds) / 60, Int(seconds) % 60)
+}
+
+
+struct MusicDocumentPicker: UIViewControllerRepresentable {
+    let onPick: ([URL]) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.audio, .mp3, .mpeg4Audio, .wav], asCopy: true)
+        picker.allowsMultipleSelection = true
+        picker.delegate = context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: ([URL]) -> Void
+        init(onPick: @escaping ([URL]) -> Void) { self.onPick = onPick }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { onPick(urls) }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { onPick([]) }
+    }
 }
