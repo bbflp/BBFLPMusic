@@ -49,6 +49,19 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
         }
     }
 
+    func clearIfCurrent(_ track: Track) {
+        guard currentTrack?.id == track.id else { return }
+        audio?.delegate = nil
+        audio?.stop()
+        audio = nil
+        timer?.invalidate()
+        currentTrack = nil
+        isPlaying = false
+        currentTime = 0
+        duration = 0
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+    }
+
     func toggle() {
         if audio?.isPlaying == true { pause() } else { resume() }
     }
