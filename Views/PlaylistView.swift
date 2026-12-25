@@ -14,14 +14,14 @@ struct PlaylistView: View {
                     NavigationLink(destination: PlaylistDetailView(playlist: playlist)) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(playlist.name).font(.headline)
-                            Text("\\(playlist.trackIDs.count) треков").font(.caption).foregroundColor(.secondary)
+                            Text("\(playlist.trackIDs.count) треков").font(.caption).foregroundColor(.secondary)
                         }.padding(.vertical, 5)
                     }
                     .contextMenu {
-                        Button("Переименовать", systemImage: "pencil") {
+                        Button {
                             editingPlaylist = playlist
                             editedName = playlist.name
-                        }
+                        } label: { Label("Переименовать", systemImage: "pencil") }
                         Button(role: .destructive) {
                             library.deletePlaylist(playlist.id)
                         } label: { Label("Удалить плейлист", systemImage: "trash") }
@@ -31,9 +31,7 @@ struct PlaylistView: View {
             }
             .navigationTitle("Плейлисты")
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    EditButton()
-                }
+                ToolbarItem(placement: .navigationBarLeading) { EditButton() }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { showCreate = true } label: { Image(systemName: "plus") }
                 }
@@ -90,7 +88,7 @@ struct PlaylistDetailView: View {
             }
             .onMove { library.movePlaylistTracks(playlistID: playlist.id, from: $0, to: $1) }
         }
-        .environment(\\.editMode, .constant(.active))
+        .environment(\.editMode, .constant(.active))
         .navigationTitle(playlist.name)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
