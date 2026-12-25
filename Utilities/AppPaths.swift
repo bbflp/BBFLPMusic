@@ -6,6 +6,7 @@ enum AppPaths {
     static let covers = documents.appendingPathComponent("Covers", isDirectory: true)
     static let libraryJSON = documents.appendingPathComponent("library.json")
     static let playlistsJSON = documents.appendingPathComponent("playlists.json")
+    static let queueJSON = documents.appendingPathComponent("queue.json")
 
     static func prepare() {
         try? FileManager.default.createDirectory(at: music, withIntermediateDirectories: true)
