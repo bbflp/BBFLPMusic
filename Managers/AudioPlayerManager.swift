@@ -22,7 +22,7 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try AVAudioSession.sharedInstance().setActive(true)
-        } catch { print("Audio session: \\(error)") }
+        } catch { print("Audio session: \(error)") }
         configureRemoteCommands()
     }
 
@@ -49,7 +49,7 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
         } catch {
             isPlaying = audio?.isPlaying ?? false
             updateNowPlaying()
-            print("Playback error: \\(error)")
+            print("Playback error: \(error)")
         }
     }
 
