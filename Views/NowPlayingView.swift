@@ -20,10 +20,10 @@ struct NowPlayingView: View {
                     Text("СЕЙЧАС ИГРАЕТ").font(.caption.bold()).tracking(2)
                     Spacer()
                     Menu {
-                        Button("Очередь воспроизведения", systemImage: "text.line.first.and.arrowtriangle.forward") { showQueue = true }
-                        Button("Изменить обложку", systemImage: "photo") { showPhotoPicker = true }
-                        Button(player.shuffle ? "Выключить перемешивание" : "Перемешать", systemImage: "shuffle") { player.shuffle.toggle() }
-                        Button("Повтор: \\(player.repeatMode.rawValue)") {
+                        Button { showQueue = true } label: { Label("Очередь воспроизведения", systemImage: "text.line.first.and.arrowtriangle.forward") }
+                        Button { showPhotoPicker = true } label: { Label("Изменить обложку", systemImage: "photo") }
+                        Button { player.shuffle.toggle() } label: { Label(player.shuffle ? "Выключить перемешивание" : "Перемешать", systemImage: "shuffle") }
+                        Button("Повтор: \(player.repeatMode.rawValue)") {
                             let all = RepeatMode.allCases
                             player.repeatMode = all[(all.firstIndex(of: player.repeatMode)! + 1) % all.count]
                         }
