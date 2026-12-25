@@ -1,0 +1,40 @@
+name: Build IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iPhone app
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project BBFLPMusic.xcodeproj -target BBFLPMusic -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CONFIGURATION_BUILD_DIR="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build 2>&1 | tee build.log
+      - name: Package IPA
+        shell: bash
+        run: |
+          test -f build/BBFLPMusic.app/BBFLPMusic
+          mkdir -p Payload
+          cp -R build/BBFLPMusic.app Payload/
+          /usr/bin/ditto -c -k --keepParent Payload BBFLPMusic.ipa
+          unzip -t BBFLPMusic.ipa
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: BBFLPMusic-IPA
+          path: BBFLPMusic.ipa
+          if-no-files-found: error
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
