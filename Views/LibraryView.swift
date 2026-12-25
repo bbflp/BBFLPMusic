@@ -53,7 +53,7 @@ struct LibraryView: View {
                     }.disabled(pending > 0)
                 }.padding(.horizontal)
 
-                if pending > 0 { ProgressView("Импорт: осталось \\(pending)") }
+                if pending > 0 { ProgressView("Импорт: осталось \(pending)") }
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundColor(.secondary)
                     TextField("Поиск музыки", text: $search)
@@ -125,7 +125,7 @@ struct LibraryView: View {
 
                 if selectionMode {
                     HStack {
-                        Text("Выбрано: \\(selectedIDs.count)").font(.subheadline.weight(.semibold))
+                        Text("Выбрано: \(selectedIDs.count)").font(.subheadline.weight(.semibold))
                         Spacer()
                         Button("В очередь") { library.tracks.filter { selectedIDs.contains($0.id) }.forEach(player.addToQueue); selectedIDs.removeAll(); selectionMode = false }
                             .disabled(selectedIDs.isEmpty)
@@ -165,7 +165,7 @@ struct LibraryView: View {
                 Button("Отмена", role: .cancel) { deleteCandidate = nil }
             } message: { Text(deleteCandidate?.title ?? "") }
             .confirmationDialog("Удалить выбранные треки?", isPresented: $confirmBulkDelete, titleVisibility: .visible) {
-                Button("Удалить \\(selectedIDs.count)", role: .destructive) {
+                Button("Удалить \(selectedIDs.count)", role: .destructive) {
                     for track in library.tracks where selectedIDs.contains(track.id) { player.clearIfCurrent(track) }
                     library.deleteTracks(Array(selectedIDs))
                     selectedIDs.removeAll()
@@ -176,7 +176,7 @@ struct LibraryView: View {
             .alert("Результат импорта", isPresented: $showResult) {
                 Button("OK", role: .cancel) { imported = 0; errors = [] }
             } message: {
-                Text("Добавлено: \\(imported)\\n" + errors.joined(separator: "\\n"))
+                Text("Добавлено: \(imported)\n" + errors.joined(separator: "\n"))
             }
         }
     }
