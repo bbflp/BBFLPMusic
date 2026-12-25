@@ -5,12 +5,14 @@ struct NowPlayingView: View {
     @EnvironmentObject var player: AudioPlayerManager
     @EnvironmentObject var library: LibraryStore
     @Environment(\.dismiss) var dismiss
+    @State private var scrubbing = false
+    @State private var scrubTime = 0.0
     @State private var showPhotoPicker = false
     @State private var selectedImage: UIImage?
 
     var body: some View {
         ZStack {
-            background
+            background.allowsHitTesting(false)
             VStack(spacing: 22) {
                 HStack {
                     Button { dismiss() } label: { Image(systemName: "chevron.down").font(.title3.bold()) }
@@ -36,11 +38,22 @@ struct NowPlayingView: View {
                         Text(track.artist).font(.headline).foregroundColor(.secondary)
                     }.padding(.horizontal, 24)
                     VStack(spacing: 8) {
-                        Slider(value: Binding(get: { player.currentTime },
-                                              set: { player.seek($0) }),
-                               in: 0...max(player.duration, 1))
+                        Slider(value: Binding(get: { scrubbing ? scrubTime : player.currentTime },
+                                              set: { scrubTime = $0 }), 
+                               in: 0...max(player.duration, 1),
+                               onEditingChanged: { editing in
+                                   if editing {
+                                       scrubTime = player.currentTime
+                                       scrubbing = true
+                                   } else {
+                                       if scrubbing { player.seek(scrubTime) }
+                                       scrubbing = false
+                                   }
+                               })
+                        .disabled(player.duration <= 0)
+                        .onChange(of: player.currentTrack?.id) { _ in scrubbing = false }
                         HStack {
-                            Text(timeString(player.currentTime))
+                            Text(timeString(scrubbing ? scrubTime : player.currentTime))
                             Spacer()
                             Text(timeString(player.duration))
                         }.font(.caption.monospacedDigit()).foregroundColor(.secondary)
@@ -95,7 +108,7 @@ struct NowPlayingView: View {
             } else {
                 LinearGradient(colors: [.indigo, .black], startPoint: .top, endPoint: .bottom)
             }
-        }.ignoresSafeArea()
+        }.frame(maxWidth: .infinity, maxHeight: .infinity).clipped().ignoresSafeArea()
     }
 }
 
