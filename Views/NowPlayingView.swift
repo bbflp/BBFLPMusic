@@ -8,7 +8,7 @@ struct NowPlayingView: View {
     @State private var scrubbing = false
     @State private var scrubTime = 0.0
     @State private var showPhotoPicker = false
-    @State private var selectedImage: UIImage?
+    @State private var showQueue = false
 
     var body: some View {
         ZStack {
@@ -20,9 +20,10 @@ struct NowPlayingView: View {
                     Text("СЕЙЧАС ИГРАЕТ").font(.caption.bold()).tracking(2)
                     Spacer()
                     Menu {
-                        Button("Изменить обложку") { showPhotoPicker = true }
-                        Button(player.shuffle ? "Выключить перемешивание" : "Перемешать") { player.shuffle.toggle() }
-                        Button("Повтор: \(player.repeatMode.rawValue)") {
+                        Button("Очередь воспроизведения", systemImage: "text.line.first.and.arrowtriangle.forward") { showQueue = true }
+                        Button("Изменить обложку", systemImage: "photo") { showPhotoPicker = true }
+                        Button(player.shuffle ? "Выключить перемешивание" : "Перемешать", systemImage: "shuffle") { player.shuffle.toggle() }
+                        Button("Повтор: \\(player.repeatMode.rawValue)") {
                             let all = RepeatMode.allCases
                             player.repeatMode = all[(all.firstIndex(of: player.repeatMode)! + 1) % all.count]
                         }
@@ -33,13 +34,19 @@ struct NowPlayingView: View {
                     ArtworkView(track: track, size: 310)
                         .padding(.top, 12)
                         .onTapGesture { showPhotoPicker = true }
-                    VStack(spacing: 6) {
+                    VStack(spacing: 8) {
                         Text(track.title).font(.title2.bold()).lineLimit(1)
-                        Text(track.artist).font(.headline).foregroundColor(.secondary)
+                        HStack(spacing: 8) {
+                            Text(track.artist).font(.headline).foregroundColor(.secondary)
+                            Button { library.toggleFavorite(track) } label: {
+                                Image(systemName: library.tracks.first(where: { $0.id == track.id })?.favorite == true ? "heart.fill" : "heart")
+                                    .foregroundColor(.pink).font(.title3)
+                            }.buttonStyle(.plain)
+                        }
                     }.padding(.horizontal, 24)
                     VStack(spacing: 8) {
                         Slider(value: Binding(get: { scrubbing ? scrubTime : player.currentTime },
-                                              set: { scrubTime = $0 }), 
+                                              set: { scrubTime = $0 }),
                                in: 0...max(player.duration, 1),
                                onEditingChanged: { editing in
                                    if editing {
@@ -80,8 +87,7 @@ struct NowPlayingView: View {
                     }.font(.title2)
                     HStack {
                         Image(systemName: "speaker.fill")
-                        Slider(value: Binding(get: { Double(player.volume) },
-                                              set: { player.setVolume($0) }))
+                        Slider(value: Binding(get: { Double(player.volume) }, set: { player.setVolume($0) }))
                         Image(systemName: "speaker.wave.3.fill")
                     }.padding(.horizontal, 30).foregroundColor(.secondary)
                 } else {
@@ -98,6 +104,9 @@ struct NowPlayingView: View {
                 }
             }
         }
+        .sheet(isPresented: $showQueue) {
+            QueueView().environmentObject(library).environmentObject(player)
+        }
     }
 
     private var background: some View {
@@ -109,6 +118,46 @@ struct NowPlayingView: View {
                 LinearGradient(colors: [.indigo, .black], startPoint: .top, endPoint: .bottom)
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).clipped().ignoresSafeArea()
+    }
+}
+
+struct QueueView: View {
+    @EnvironmentObject var library: LibraryStore
+    @EnvironmentObject var player: AudioPlayerManager
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationView {
+            List {
+                if library.queuedTracks.isEmpty {
+                    Text("Очередь пока пуста").foregroundColor(.secondary)
+                }
+                ForEach(library.queuedTracks) { track in
+                    HStack {
+                        Button { player.play(track) } label: {
+                            HStack(spacing: 10) {
+                                ArtworkView(track: track, size: 42)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(track.title).lineLimit(1)
+                                    Text(track.id == player.currentTrack?.id ? "Сейчас играет" : track.artist)
+                                        .font(.caption).foregroundColor(track.id == player.currentTrack?.id ? .accentColor : .secondary)
+                                }
+                            }
+                        }.buttonStyle(.plain)
+                        Spacer()
+                        Button { library.removeFromQueue(track) } label: {
+                            Image(systemName: "xmark.circle").foregroundColor(.secondary)
+                        }.buttonStyle(.borderless)
+                    }
+                }
+                .onMove { library.moveQueue(from: $0, to: $1) }
+            }
+            .navigationTitle("Очередь")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) { Button("Готово") { dismiss() } }
+                ToolbarItem(placement: .navigationBarTrailing) { EditButton() }
+            }
+        }
     }
 }
 
