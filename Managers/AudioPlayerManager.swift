@@ -22,11 +22,15 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try AVAudioSession.sharedInstance().setActive(true)
-        } catch { print("Audio session: \(error)") }
+        } catch { print("Audio session: \\(error)") }
         configureRemoteCommands()
     }
 
-    func play(_ track: Track) {
+    func play(_ track: Track, queue: [Track]? = nil) {
+        if let queue { store?.setQueue(queue) }
+        else if !(store?.queueTrackIDs.contains(track.id) ?? false) {
+            store?.setQueue(store?.tracks ?? [track])
+        }
         do {
             let newAudio = try AVAudioPlayer(contentsOf: track.fileURL)
             audio?.delegate = nil
@@ -45,8 +49,16 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
         } catch {
             isPlaying = audio?.isPlaying ?? false
             updateNowPlaying()
-            print("Playback error: \(error)")
+            print("Playback error: \\(error)")
         }
+    }
+
+    func playNext(_ track: Track) {
+        store?.insertNext(track, after: currentTrack?.id)
+    }
+
+    func addToQueue(_ track: Track) {
+        store?.enqueue(track)
     }
 
     func clearIfCurrent(_ track: Track) {
@@ -75,7 +87,7 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
 
     func resume() {
         guard let audio = audio else {
-            if let first = store?.tracks.first { play(first) }
+            if let first = store?.queuedTracks.first ?? store?.tracks.first { play(first) }
             return
         }
         if audio.currentTime >= audio.duration { audio.currentTime = 0 }
@@ -98,7 +110,10 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     func next() {
-        guard let tracks = store?.tracks, !tracks.isEmpty else { return }
+        guard let store else { return }
+        var tracks = store.queuedTracks
+        if tracks.isEmpty { tracks = store.tracks; store.setQueue(tracks) }
+        guard !tracks.isEmpty else { return }
         let index = tracks.firstIndex(where: { $0.id == currentTrack?.id }) ?? -1
         let choices = tracks.indices.filter { $0 != index }
         let nextIndex = shuffle ? (choices.randomElement() ?? index + 1) : index + 1
@@ -108,11 +123,12 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     func previous() {
-        guard let tracks = store?.tracks, !tracks.isEmpty else { return }
+        guard let store else { return }
+        let tracks = store.queuedTracks.isEmpty ? store.tracks : store.queuedTracks
+        guard !tracks.isEmpty else { return }
         if currentTime > 3 { seek(0); return }
         let index = tracks.firstIndex(where: { $0.id == currentTrack?.id }) ?? 0
-        let previousIndex = max(0, index - 1)
-        play(tracks[previousIndex])
+        play(tracks[max(0, index - 1)])
     }
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
@@ -158,13 +174,14 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
         remoteConfigured = true
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.addTarget { [weak self] _ in DispatchQueue.main.async { self?.resume() }; return .success }
-        center.pauseCommand.addTarget { [weak self] _ in self?.toggle(); return .success }
+        center.pauseCommand.addTarget { [weak self] _ in DispatchQueue.main.async { self?.pause() }; return .success }
         center.nextTrackCommand.addTarget { [weak self] _ in DispatchQueue.main.async { self?.next() }; return .success }
         center.previousTrackCommand.addTarget { [weak self] _ in DispatchQueue.main.async { self?.previous() }; return .success }
         center.changePlaybackPositionCommand.addTarget { [weak self] event in
             guard let e = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
             let position = e.positionTime
-            DispatchQueue.main.async { self?.seek(position) }; return .success
+            DispatchQueue.main.async { self?.seek(position) }
+            return .success
         }
     }
 }
