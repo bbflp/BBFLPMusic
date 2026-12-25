@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import CryptoKit
 
 final class LibraryStore: ObservableObject {
     @Published private(set) var tracks: [Track] = []
@@ -20,7 +21,11 @@ final class LibraryStore: ObservableObject {
     }
 
     func containsContent(hash: String) -> Bool {
-        tracks.contains { $0.contentHash == hash }
+        tracks.contains { track in
+            if let storedHash = track.contentHash { return storedHash == hash }
+            guard let data = try? Data(contentsOf: track.fileURL) else { return false }
+            return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() == hash
+        }
     }
 
     func delete(at offsets: IndexSet, from visible: [Track]? = nil) {
