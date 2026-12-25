@@ -15,6 +15,7 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
     private var audio: AVAudioPlayer?
     private weak var store: LibraryStore?
     private var timer: Timer?
+    private var remoteConfigured = false
 
     func configure(store: LibraryStore) {
         self.store = store
@@ -27,37 +28,54 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
 
     func play(_ track: Track) {
         do {
+            let newAudio = try AVAudioPlayer(contentsOf: track.fileURL)
+            audio?.delegate = nil
             audio?.stop()
+            audio = newAudio
             currentTrack = track
-            audio = try AVAudioPlayer(contentsOf: track.fileURL)
             audio?.delegate = self
             audio?.volume = volume
             audio?.prepareToPlay()
-            audio?.play()
+            let started = audio?.play() ?? false
             duration = audio?.duration ?? track.duration
             currentTime = 0
-            isPlaying = true
+            isPlaying = started
             startTimer()
             updateNowPlaying()
         } catch {
-            isPlaying = false
+            isPlaying = audio?.isPlaying ?? false
+            updateNowPlaying()
             print("Playback error: \(error)")
         }
     }
 
     func toggle() {
+        if audio?.isPlaying == true { pause() } else { resume() }
+    }
+
+    func pause() {
+        audio?.pause()
+        isPlaying = false
+        currentTime = audio?.currentTime ?? currentTime
+        updateNowPlaying()
+    }
+
+    func resume() {
         guard let audio = audio else {
             if let first = store?.tracks.first { play(first) }
             return
         }
-        if audio.isPlaying { audio.pause(); isPlaying = false }
-        else { audio.play(); isPlaying = true }
+        if audio.currentTime >= audio.duration { audio.currentTime = 0 }
+        isPlaying = audio.play()
+        currentTime = audio.currentTime
         updateNowPlaying()
     }
 
     func seek(_ value: Double) {
-        audio?.currentTime = value
-        currentTime = value
+        guard let audio = audio, value.isFinite else { return }
+        audio.currentTime = min(max(0, value), audio.duration)
+        currentTime = audio.currentTime
+        isPlaying = audio.isPlaying
         updateNowPlaying()
     }
 
@@ -68,12 +86,12 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
 
     func next() {
         guard let tracks = store?.tracks, !tracks.isEmpty else { return }
-        if repeatMode == .one { seek(0); if !isPlaying { toggle() }; return }
         let index = tracks.firstIndex(where: { $0.id == currentTrack?.id }) ?? -1
-        let nextIndex = shuffle ? Int.random(in: 0..<tracks.count) : index + 1
+        let choices = tracks.indices.filter { $0 != index }
+        let nextIndex = shuffle ? (choices.randomElement() ?? index + 1) : index + 1
         if tracks.indices.contains(nextIndex) { play(tracks[nextIndex]) }
         else if repeatMode == .all { play(tracks[0]) }
-        else { isPlaying = false }
+        else { pause() }
     }
 
     func previous() {
@@ -85,7 +103,17 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        if repeatMode == .one { play(currentTrack!) } else { next() }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.audio === player else { return }
+            self.isPlaying = false
+            if flag, self.repeatMode == .one, let track = self.currentTrack {
+                self.play(track)
+            } else if flag {
+                self.next()
+            } else {
+                self.pause()
+            }
+        }
     }
 
     private func startTimer() {
@@ -113,14 +141,17 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     private func configureRemoteCommands() {
+        guard !remoteConfigured else { return }
+        remoteConfigured = true
         let center = MPRemoteCommandCenter.shared()
-        center.playCommand.addTarget { [weak self] _ in self?.toggle(); return .success }
+        center.playCommand.addTarget { [weak self] _ in DispatchQueue.main.async { self?.resume() }; return .success }
         center.pauseCommand.addTarget { [weak self] _ in self?.toggle(); return .success }
-        center.nextTrackCommand.addTarget { [weak self] _ in self?.next(); return .success }
-        center.previousTrackCommand.addTarget { [weak self] _ in self?.previous(); return .success }
+        center.nextTrackCommand.addTarget { [weak self] _ in DispatchQueue.main.async { self?.next() }; return .success }
+        center.previousTrackCommand.addTarget { [weak self] _ in DispatchQueue.main.async { self?.previous() }; return .success }
         center.changePlaybackPositionCommand.addTarget { [weak self] event in
             guard let e = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
-            self?.seek(e.positionTime); return .success
+            let position = e.positionTime
+            DispatchQueue.main.async { self?.seek(position) }; return .success
         }
     }
 }
