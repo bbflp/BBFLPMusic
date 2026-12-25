@@ -14,6 +14,9 @@ struct LibraryView: View {
     @State private var imported = 0
     @State private var pickerDismissed = true
 
+    @State private var deleteCandidate: Track? = nil
+    @State private var confirmDelete = false
+
     var visible: [Track] {
         let filtered = library.tracks.filter {
             search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) ||
@@ -51,21 +54,30 @@ struct LibraryView: View {
                 .padding(.horizontal)
                 List {
                     ForEach(visible) { track in
-                        Button { player.play(track) } label: { TrackRow(track: track) }
-                            .buttonStyle(.plain).listRowBackground(Color.clear)
-                            .contextMenu {
-                                Menu("Добавить в плейлист") {
-                                    ForEach(library.playlists) { playlist in
-                                        Button(playlist.name) { library.add(track, to: playlist.id) }
-                                    }
-                                }.disabled(library.playlists.isEmpty)
+                        HStack(spacing: 8) {
+                            Button { player.play(track) } label: {
+                                TrackRow(track: track).contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                            Menu {
+                                ForEach(library.playlists) { playlist in
+                                    Button("В плейлист: " + playlist.name) { library.add(track, to: playlist.id) }
+                                }
                                 Button(role: .destructive) {
-                                    if let index = library.tracks.firstIndex(where: { $0.id == track.id }) {
-                                        player.clearIfCurrent(track)
-                                        library.delete(at: IndexSet(integer: index))
-                                    }
+                                    deleteCandidate = track
+                                    confirmDelete = true
                                 } label: { Label("Удалить трек", systemImage: "trash") }
-                            }
+                            } label: {
+                                Image(systemName: "ellipsis")
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }.buttonStyle(.borderless)
+                        }.listRowBackground(Color.clear)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                deleteCandidate = track
+                                confirmDelete = true
+                            } label: { Label("Удалить", systemImage: "trash") }
+                        }
                     }
                     .onDelete { offsets in
                         let snapshot = visible
@@ -92,6 +104,18 @@ struct LibraryView: View {
                         }
                     }
                 }
+            }
+            .confirmationDialog("Удалить трек?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Удалить", role: .destructive) {
+                    if let track = deleteCandidate, let index = library.tracks.firstIndex(where: { $0.id == track.id }) {
+                        player.clearIfCurrent(track)
+                        library.delete(at: IndexSet(integer: index))
+                    }
+                    deleteCandidate = nil
+                }
+                Button("Отмена", role: .cancel) { deleteCandidate = nil }
+            } message: {
+                Text(deleteCandidate?.title ?? "")
             }
             .alert("Результат импорта", isPresented: $showResult) {
                 Button("OK", role: .cancel) { imported = 0; errors = [] }
