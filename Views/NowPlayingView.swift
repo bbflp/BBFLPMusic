@@ -11,6 +11,9 @@ struct NowPlayingView: View {
     @State private var showQueue = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showSleep = false
+    @AppStorage("appearanceMotion") private var motion = true
+    @AppStorage("appearancePlayerBackground") private var backgroundStyle = 0
+    @AppStorage("appearanceCoverSize") private var coverSize = 1
 
     var body: some View {
         ZStack {
@@ -34,12 +37,12 @@ struct NowPlayingView: View {
                 }.padding(.horizontal, 24)
 
                 if let track = player.currentTrack {
-                    ArtworkView(track: track, size: min(310, UIScreen.main.bounds.width - 64))
+                    ArtworkView(track: track, size: min(coverSize == 0 ? 220 : coverSize == 2 ? 350 : 310, UIScreen.main.bounds.width - 64, UIScreen.main.bounds.height * 0.36))
                         .id(track.id)
                         .transition(.opacity)
-                        .scaleEffect(player.isPlaying ? 1 : 0.94)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: player.isPlaying)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: track.id)
+                        .scaleEffect(player.isPlaying || !motion || reduceMotion ? 1 : 0.94)
+                        .animation(reduceMotion || !motion ? nil : .easeInOut(duration: 0.25), value: player.isPlaying)
+                        .animation(reduceMotion || !motion ? nil : .easeInOut(duration: 0.25), value: track.id)
                         .padding(.top, 12)
                         .onTapGesture { showPhotoPicker = true }
                     VStack(spacing: 8) {
@@ -136,11 +139,13 @@ struct NowPlayingView: View {
 
     private var background: some View {
         ZStack {
-            if let url = player.currentTrack?.coverURL,
+            if backgroundStyle == 2 {
+                Color(.systemBackground)
+            } else if backgroundStyle == 0, let url = player.currentTrack?.coverURL,
                let image = UIImage(contentsOfFile: url.path) {
                 Image(uiImage: image).resizable().scaledToFill().blur(radius: 55).overlay(.ultraThinMaterial)
             } else {
-                LinearGradient(colors: [.indigo, .black], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Color.accentColor.opacity(0.35), Color(.systemBackground)], startPoint: .top, endPoint: .bottom)
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).clipped().ignoresSafeArea()
     }
