@@ -23,7 +23,7 @@ struct NowPlayingView: View {
                 HStack {
                     Button { dismiss() } label: { Image(systemName: "chevron.down").font(.title3.bold()) }
                     Spacer()
-                    Text("СЕЙЧАС ИГРАЕТ").font(.caption.bold()).tracking(2)
+                    Text("Сейчас играет").font(.subheadline.weight(.semibold))
                     Spacer()
                     Menu {
                         Button { showSleep = true } label: { Label("Таймер сна", systemImage: "moon.zzz") }
@@ -78,7 +78,7 @@ struct NowPlayingView: View {
                         }.font(.caption.monospacedDigit()).foregroundColor(.secondary)
                     }.padding(.horizontal, 26)
 
-                    HStack(spacing: 38) {
+                    HStack(spacing: 24) {
                         Button { player.shuffle.toggle() } label: {
                             Image(systemName: "shuffle").foregroundColor(player.shuffle ? .accentColor : .primary)
                         }
@@ -98,9 +98,7 @@ struct NowPlayingView: View {
                                 .foregroundColor(player.repeatMode == .off ? .primary : .accentColor)
                         }
                     }.font(.title2)
-                    .padding(.vertical, glass ? 8 : 0)
-                    .padding(.horizontal, glass ? 8 : 0)
-                    .modifier(GlassPanel(enabled: glass, radius: 36))
+                    
                     HStack(spacing: 32) {
                         Button { player.seek(player.currentTime - 15) } label: { Image(systemName: "gobackward.15") }
                         Button { showSleep = true } label: {
@@ -110,8 +108,7 @@ struct NowPlayingView: View {
                         Button { showQueue = true } label: { Image(systemName: "list.bullet") }
                         Button { player.seek(player.currentTime + 15) } label: { Image(systemName: "goforward.15") }
                     }.font(.title3)
-                    .padding(glass ? 10 : 0)
-                    .modifier(GlassPanel(enabled: glass, radius: 24))
+                    
                     HStack {
                         Image(systemName: "speaker.fill")
                         Slider(value: Binding(get: { Double(player.volume) }, set: { player.setVolume($0) }))
