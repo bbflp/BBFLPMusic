@@ -11,6 +11,7 @@ struct NowPlayingView: View {
     @State private var showQueue = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showSleep = false
+    @AppStorage("appearanceGlass") private var glass = false
     @AppStorage("appearanceMotion") private var motion = true
     @AppStorage("appearancePlayerBackground") private var backgroundStyle = 0
     @AppStorage("appearanceCoverSize") private var coverSize = 1
@@ -85,7 +86,8 @@ struct NowPlayingView: View {
                         Button { player.toggle() } label: {
                             Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                                 .font(.system(size: 28, weight: .bold)).frame(width: 76, height: 76)
-                                .background(.ultraThinMaterial, in: Circle())
+                                .background { if !glass { Circle().fill(.ultraThinMaterial) } }
+                                .modifier(GlassPanel(enabled: glass, radius: 38))
                         }
                         Button { player.next() } label: { Image(systemName: "forward.end.fill") }
                         Button {
@@ -96,6 +98,9 @@ struct NowPlayingView: View {
                                 .foregroundColor(player.repeatMode == .off ? .primary : .accentColor)
                         }
                     }.font(.title2)
+                    .padding(.vertical, glass ? 8 : 0)
+                    .padding(.horizontal, glass ? 8 : 0)
+                    .modifier(GlassPanel(enabled: glass, radius: 36))
                     HStack(spacing: 32) {
                         Button { player.seek(player.currentTime - 15) } label: { Image(systemName: "gobackward.15") }
                         Button { showSleep = true } label: {
@@ -105,6 +110,8 @@ struct NowPlayingView: View {
                         Button { showQueue = true } label: { Image(systemName: "list.bullet") }
                         Button { player.seek(player.currentTime + 15) } label: { Image(systemName: "goforward.15") }
                     }.font(.title3)
+                    .padding(glass ? 10 : 0)
+                    .modifier(GlassPanel(enabled: glass, radius: 24))
                     HStack {
                         Image(systemName: "speaker.fill")
                         Slider(value: Binding(get: { Double(player.volume) }, set: { player.setVolume($0) }))
