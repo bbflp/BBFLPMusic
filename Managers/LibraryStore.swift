@@ -60,6 +60,20 @@ final class LibraryStore: ObservableObject {
         } catch { print(error) }
     }
 
+    func editTrack(_ draft: Track, removeCover: Bool) {
+        guard let i = tracks.firstIndex(where: { $0.id == draft.id }) else { return }
+        tracks[i].title = draft.title
+        tracks[i].artist = draft.artist
+        tracks[i].album = draft.album
+        tracks[i].genre = draft.genre
+        tracks[i].year = draft.year
+        if removeCover {
+            if let url = tracks[i].coverURL { try? FileManager.default.removeItem(at: url) }
+            tracks[i].coverName = nil
+        }
+        save()
+    }
+
     func toggleFavorite(_ track: Track) {
         guard let i = tracks.firstIndex(where: { $0.id == track.id }) else { return }
         tracks[i].isFavorite = !tracks[i].favorite
