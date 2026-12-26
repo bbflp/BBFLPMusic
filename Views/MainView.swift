@@ -49,6 +49,7 @@ struct MainView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, glass ? 8 : 0)
             .background { if glass && tab == index { Capsule().fill(Color.accentColor.opacity(0.16)) } }
+            .modifier(GlassPanel(enabled: glass && tab == index, radius: 24, interactive: true))
         }.buttonStyle(.plain)
     }
 }
@@ -109,7 +110,11 @@ struct AppearanceSettingsView: View {
                 }
                 Section("Liquid Glass") {
                     Toggle("Стеклянный интерфейс", isOn: $glass)
-                    Text("Меняет оформление панелей и кнопок, не затрагивая музыку.").font(.caption).foregroundColor(.secondary)
+                    if #available(iOS 26.0, *) {
+                        Text("Нативное Liquid Glass Apple").font(.caption).foregroundColor(.secondary)
+                    } else {
+                        Text("Совместимый стеклянный эффект").font(.caption).foregroundColor(.secondary)
+                    }
                 }
                 Section("Медиатека") {
                     Picker("Размер строк", selection: $rows) {
@@ -135,7 +140,7 @@ struct AppearanceSettingsView: View {
                 }
                 Section {
                     Button("Сбросить оформление", role: .destructive) { reset = true }
-                    Text("BBFLP Music • r2.0").font(.caption).foregroundColor(.secondary)
+                    Text("BBFLP Music • r2.1").font(.caption).foregroundColor(.secondary)
                 }
             }
             .navigationTitle("Персонализация")
@@ -153,9 +158,16 @@ struct AppearanceSettingsView: View {
 struct GlassPanel: ViewModifier {
     let enabled: Bool
     var radius: CGFloat = 24
+    var interactive = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ViewBuilder func body(content: Content) -> some View {
-        if enabled {
+        if enabled, #available(iOS 26.0, *) {
+            if interactive {
+                content.glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: radius))
+            } else {
+                content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius))
+            }
+        } else if enabled {
             content
                 .background {
                     if reduceTransparency {
