@@ -12,6 +12,29 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
     @Published var repeatMode: RepeatMode = .off
     @Published var volume: Float = 1
 
+    @Published private(set) var sleepDeadline: Date?
+    @Published private(set) var sleepRemaining: TimeInterval = 0
+    @Published var stopAfterTrack = false
+
+    func setSleepTimer(minutes: Int) {
+        stopAfterTrack = false
+        sleepDeadline = Date().addingTimeInterval(Double(minutes) * 60)
+        sleepRemaining = Double(minutes) * 60
+        if timer == nil { startTimer() }
+    }
+
+    func cancelSleepTimer() {
+        sleepDeadline = nil
+        sleepRemaining = 0
+        stopAfterTrack = false
+    }
+
+    private func checkSleepTimer() {
+        guard let deadline = sleepDeadline else { return }
+        sleepRemaining = max(0, deadline.timeIntervalSinceNow)
+        if sleepRemaining == 0 { cancelSleepTimer(); pause() }
+    }
+
     private var audio: AVAudioPlayer?
     private weak var store: LibraryStore?
     private var timer: Timer?
@@ -66,7 +89,9 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
         audio?.delegate = nil
         audio?.stop()
         audio = nil
+        cancelSleepTimer()
         timer?.invalidate()
+        timer = nil
         currentTrack = nil
         isPlaying = false
         currentTime = 0
@@ -135,6 +160,14 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
         DispatchQueue.main.async { [weak self] in
             guard let self = self, self.audio === player else { return }
             self.isPlaying = false
+            let expired = self.sleepDeadline.map { $0 <= Date() } ?? false
+            self.checkSleepTimer()
+            if expired { return }
+            if self.stopAfterTrack {
+                self.cancelSleepTimer()
+                self.pause()
+                return
+            }
             if flag, self.repeatMode == .one, let track = self.currentTrack {
                 self.play(track)
             } else if flag {
@@ -148,8 +181,9 @@ final class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegat
     private func startTimer() {
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            guard let self = self, let audio = self.audio else { return }
-            self.currentTime = audio.currentTime
+            guard let self = self else { return }
+            self.checkSleepTimer()
+            if let audio = self.audio { self.currentTime = audio.currentTime }
         }
     }
 
