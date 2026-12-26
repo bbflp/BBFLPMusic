@@ -87,7 +87,7 @@ struct NowPlayingView: View {
                             Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                                 .font(.system(size: 28, weight: .bold)).frame(width: 76, height: 76)
                                 .background { if !glass { Circle().fill(.ultraThinMaterial) } }
-                                .modifier(GlassPanel(enabled: glass, radius: 38))
+                                .modifier(GlassPanel(enabled: glass, radius: 38, interactive: true))
                         }
                         Button { player.next() } label: { Image(systemName: "forward.end.fill") }
                         Button {
