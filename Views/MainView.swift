@@ -7,6 +7,7 @@ struct MainView: View {
     @State private var showNowPlaying = false
 
     @AppStorage("appearanceMotion") private var motion = true
+    @AppStorage("appearanceGlass") private var glass = false
     @AppStorage("appearanceGradient") private var gradient = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -29,7 +30,11 @@ struct MainView: View {
                     tabButton("Плейлисты", icon: "square.stack", index: 1)
                     tabButton("Настройки", icon: "gearshape", index: 2)
                 }
-                .padding(.top, 8).background(.ultraThinMaterial)
+                .padding(.top, 8)
+                .modifier(GlassPanel(enabled: glass, radius: 28))
+                .padding(.horizontal, glass ? 12 : 0)
+                .padding(.bottom, glass ? 6 : 0)
+                .background { if !glass { Rectangle().fill(.ultraThinMaterial) } }
             }
         }
         .sheet(isPresented: $showNowPlaying) { NowPlayingView().environmentObject(player).environmentObject(library) }
@@ -42,6 +47,8 @@ struct MainView: View {
                 Text(title).font(.caption2)
             }.foregroundColor(tab == index ? .accentColor : .secondary)
             .frame(maxWidth: .infinity)
+            .padding(.vertical, glass ? 8 : 0)
+            .background { if glass && tab == index { Capsule().fill(Color.accentColor.opacity(0.16)) } }
         }.buttonStyle(.plain)
     }
 }
@@ -71,6 +78,7 @@ struct AppearanceSettingsView: View {
     @AppStorage("appearancePlayerBackground") private var background = 0
     @AppStorage("appearanceCoverSize") private var coverSize = 1
     @AppStorage("appearanceMotion") private var motion = true
+    @AppStorage("appearanceGlass") private var glass = false
     @State private var reset = false
 
     var body: some View {
@@ -99,6 +107,10 @@ struct AppearanceSettingsView: View {
                         }
                     }
                 }
+                Section("Liquid Glass") {
+                    Toggle("Стеклянный интерфейс", isOn: $glass)
+                    Text("Меняет оформление панелей и кнопок, не затрагивая музыку.").font(.caption).foregroundColor(.secondary)
+                }
                 Section("Медиатека") {
                     Picker("Размер строк", selection: $rows) {
                         Text("Компактный").tag(0)
@@ -123,17 +135,41 @@ struct AppearanceSettingsView: View {
                 }
                 Section {
                     Button("Сбросить оформление", role: .destructive) { reset = true }
-                    Text("BBFLP Music • r1.7.1").font(.caption).foregroundColor(.secondary)
+                    Text("BBFLP Music • r2.0").font(.caption).foregroundColor(.secondary)
                 }
             }
             .navigationTitle("Персонализация")
             .confirmationDialog("Сбросить оформление?", isPresented: $reset, titleVisibility: .visible) {
                 Button("Сбросить", role: .destructive) {
                     theme = 0; accent = 0; rows = 1; covers = true; gradient = true
-                    background = 0; coverSize = 1; motion = true
+                    background = 0; coverSize = 1; motion = true; glass = false
                 }
                 Button("Отмена", role: .cancel) {}
             } message: { Text("Музыка и плейлисты останутся без изменений.") }
         }.navigationViewStyle(.stack)
+    }
+}
+
+struct GlassPanel: ViewModifier {
+    let enabled: Bool
+    var radius: CGFloat = 24
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @ViewBuilder func body(content: Content) -> some View {
+        if enabled {
+            content
+                .background {
+                    if reduceTransparency {
+                        RoundedRectangle(cornerRadius: radius).fill(Color(.secondarySystemBackground))
+                    } else {
+                        RoundedRectangle(cornerRadius: radius).fill(.ultraThinMaterial)
+                    }
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: radius)
+                        .strokeBorder(LinearGradient(colors: [.white.opacity(0.65), .white.opacity(0.06), Color.accentColor.opacity(0.28)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+                .shadow(color: .black.opacity(0.13), radius: 10, x: 0, y: 5)
+        } else { content }
     }
 }
