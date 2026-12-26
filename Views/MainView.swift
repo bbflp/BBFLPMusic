@@ -123,7 +123,7 @@ struct AppearanceSettingsView: View {
                 }
                 Section {
                     Button("Сбросить оформление", role: .destructive) { reset = true }
-                    Text("BBFLP Music • r1.7").font(.caption).foregroundColor(.secondary)
+                    Text("BBFLP Music • r1.7.1").font(.caption).foregroundColor(.secondary)
                 }
             }
             .navigationTitle("Персонализация")
