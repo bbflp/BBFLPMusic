@@ -6,6 +6,7 @@ struct LibraryView: View {
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var player: AudioPlayerManager
     @State private var search = ""
+    @State private var editingTrack: Track?
     @State private var sort = 0
     @State private var showImporter = false
     @State private var pending = 0
@@ -85,6 +86,7 @@ struct LibraryView: View {
                                 Image(systemName: "heart.fill").font(.caption).foregroundColor(.pink)
                             }
                             Menu {
+                                Button { editingTrack = track } label: { Label("Редактировать", systemImage: "pencil") }
                                 Button { player.playNext(track) } label: { Label("Следующим", systemImage: "text.line.first.and.arrowtriangle.forward") }
                                 Button { player.addToQueue(track) } label: { Label("В конец очереди", systemImage: "text.append") }
                                 Button { library.toggleFavorite(track) } label: {
@@ -138,6 +140,9 @@ struct LibraryView: View {
             }
             .padding(.top, 10)
             .navigationBarHidden(true)
+            .sheet(item: $editingTrack) { track in
+                TrackEditorView(draft: track).environmentObject(library)
+            }
             .sheet(isPresented: $showImporter, onDismiss: { pickerDismissed = true; if pending == 0 && imported + errors.count > 0 { showResult = true } }) {
                 MusicDocumentPicker { urls in
                     showImporter = false
@@ -219,5 +224,68 @@ struct MusicDocumentPicker: UIViewControllerRepresentable {
         init(onPick: @escaping ([URL]) -> Void) { self.onPick = onPick }
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { onPick(urls) }
         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { onPick([]) }
+    }
+}
+
+
+struct TrackEditorView: View {
+    @EnvironmentObject private var library: LibraryStore
+    @Environment(\.dismiss) private var dismiss
+    @State var draft: Track
+    @State private var image: UIImage?
+    @State private var pickPhoto = false
+    @State private var removeCover = false
+
+    var body: some View {
+        NavigationView {
+            Form {
+                Section("Обложка") {
+                    HStack {
+                        Spacer()
+                        if let image = image {
+                            Image(uiImage: image).resizable().scaledToFit().frame(width: 140, height: 140)
+                        } else if !removeCover {
+                            ArtworkView(track: draft, size: 140)
+                        } else {
+                            Image(systemName: "music.note").font(.largeTitle).frame(width: 140, height: 140)
+                        }
+                        Spacer()
+                    }
+                    Button("Выбрать фото") { pickPhoto = true }
+                    Button("Удалить обложку", role: .destructive) { image = nil; removeCover = true }
+                }
+                Section("Метаданные") {
+                    TextField("Название", text: $draft.title)
+                    TextField("Исполнитель", text: $draft.artist)
+                    TextField("Альбом", text: $draft.album)
+                    TextField("Жанр", text: Binding(get: { draft.genre ?? "" }, set: { draft.genre = $0 }))
+                    TextField("Год", text: Binding(get: { draft.year ?? "" }, set: { draft.year = $0 })).keyboardType(.numberPad)
+                }
+                Section("Файл") {
+                    Text(draft.fileName).font(.caption)
+                    Label(draft.fileURL.pathExtension.uppercased(), systemImage: "doc")
+                    Label(timeString(draft.duration), systemImage: "clock")
+                    if let size = (try? FileManager.default.attributesOfItem(atPath: draft.fileURL.path))?[.size] as? NSNumber {
+                        Text(ByteCountFormatter.string(fromByteCount: size.int64Value, countStyle: .file))
+                    }
+                }
+            }
+            .navigationTitle("Редактор трека")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Сохранить") {
+                        library.editTrack(draft, removeCover: removeCover)
+                        if let data = image?.jpegData(compressionQuality: 0.92) {
+                            library.updateCover(trackID: draft.id, imageData: data)
+                        }
+                        dismiss()
+                    }.disabled(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .sheet(isPresented: $pickPhoto) {
+                PhotoPicker { selected in image = selected; removeCover = false; pickPhoto = false }
+            }
+        }
     }
 }
