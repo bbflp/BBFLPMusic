@@ -246,16 +246,18 @@ struct LibraryView: View {
 
 struct TrackRow: View {
     let track: Track
+    @AppStorage("appearanceRows") private var rows = 1
+    @AppStorage("appearanceCovers") private var covers = true
     var body: some View {
         HStack(spacing: 12) {
-            ArtworkView(track: track, size: 54)
+            if covers { ArtworkView(track: track, size: rows == 0 ? 36 : rows == 2 ? 68 : 54) }
             VStack(alignment: .leading, spacing: 4) {
                 Text(track.title).font(.system(.body, design: .rounded).weight(.semibold)).lineLimit(1)
                 Text(track.artist).font(.caption).foregroundColor(.secondary).lineLimit(1)
             }
             Spacer()
             Text(timeString(track.duration)).font(.caption2.monospacedDigit()).foregroundColor(.secondary)
-        }.padding(.vertical, 4)
+        }.padding(.vertical, rows == 0 ? 1 : rows == 2 ? 10 : 4)
     }
 }
 
