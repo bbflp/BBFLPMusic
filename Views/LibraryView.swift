@@ -55,7 +55,7 @@ struct LibraryView: View {
         NavigationView {
             VStack(spacing: 10) {
                 HStack {
-                    Text(favoritesOnly ? "Избранное" : "Моя музыка").font(.largeTitle.bold())
+                    Text(favoritesOnly ? "Избранное" : "Медиатека").font(.largeTitle.bold())
                     Spacer()
                     Button { selectionMode.toggle(); selectedIDs.removeAll() } label: {
                         Image(systemName: selectionMode ? "xmark" : "checklist")
