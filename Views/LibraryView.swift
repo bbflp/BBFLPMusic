@@ -7,7 +7,19 @@ struct LibraryView: View {
     @EnvironmentObject var player: AudioPlayerManager
     @State private var search = ""
     @State private var editingTrack: Track?
-    @State private var sort = 0
+    @AppStorage("librarySort") private var sort = 0
+    @AppStorage("libraryGroup") private var group = 0
+    @AppStorage("libraryRecent") private var recentOnly = false
+    @State private var selectedGroup: String? = nil
+
+    private func groupName(_ track: Track) -> String {
+        let value = group == 1 ? track.artist : group == 2 ? track.album : (track.genre ?? "")
+        return value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Не указано" : value
+    }
+
+    private var groupNames: [String] {
+        Array(Set(library.tracks.map(groupName))).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
     @State private var showImporter = false
     @State private var pending = 0
     @State private var errors: [String] = []
@@ -23,13 +35,18 @@ struct LibraryView: View {
     var visible: [Track] {
         let filtered = library.tracks.filter {
             (!favoritesOnly || $0.favorite) &&
+            (!recentOnly || $0.dateAdded >= Date().addingTimeInterval(-7 * 86400)) &&
+            (group == 0 || selectedGroup == nil || groupName($0) == selectedGroup) &&
             (search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) ||
              $0.artist.localizedCaseInsensitiveContains(search) ||
-             $0.album.localizedCaseInsensitiveContains(search))
+             $0.album.localizedCaseInsensitiveContains(search) || ($0.genre ?? "").localizedCaseInsensitiveContains(search) || ($0.year ?? "").localizedCaseInsensitiveContains(search) || $0.fileName.localizedCaseInsensitiveContains(search))
         }
         switch sort {
         case 1: return filtered.sorted { $0.artist.localizedCaseInsensitiveCompare($1.artist) == .orderedAscending }
         case 2: return filtered.sorted { $0.dateAdded > $1.dateAdded }
+        case 3: return filtered.sorted { $0.duration > $1.duration }
+        case 4: return filtered.sorted { $0.album.localizedCaseInsensitiveCompare($1.album) == .orderedAscending }
+        case 5: return filtered.sorted { $0.dateAdded < $1.dateAdded }
         default: return filtered.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
         }
     }
@@ -61,13 +78,51 @@ struct LibraryView: View {
                     Menu {
                         Button("По названию") { sort = 0 }
                         Button("По исполнителю") { sort = 1 }
-                        Button("По дате добавления") { sort = 2 }
+                        Button("Сначала новые") { sort = 2 }
+                        Button("По длительности") { sort = 3 }
+                        Button("По альбому") { sort = 4 }
+                        Button("Сначала старые") { sort = 5 }
                     } label: { Image(systemName: "arrow.up.arrow.down").padding(8) }
                 }
                 .padding(12).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
                 .padding(.horizontal)
 
+                VStack(spacing: 8) {
+                    Picker("Раздел", selection: $group) {
+                        Text("Треки").tag(0)
+                        Text("Артисты").tag(1)
+                        Text("Альбомы").tag(2)
+                        Text("Жанры").tag(3)
+                    }.pickerStyle(.segmented)
+                    .onChange(of: group) { _ in selectedGroup = nil }
+                    HStack {
+                        if group != 0 {
+                            Menu {
+                                Button("Все") { selectedGroup = nil }
+                                ForEach(groupNames, id: \.self) { name in
+                                    Button(name) { selectedGroup = name }
+                                }
+                            } label: {
+                                Label(selectedGroup ?? "Все", systemImage: "line.3.horizontal.decrease.circle")
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer()
+                        Button { recentOnly.toggle() } label: {
+                            Label("Новые", systemImage: recentOnly ? "clock.fill" : "clock")
+                                .foregroundColor(recentOnly ? .accentColor : .secondary)
+                        }
+                    }.font(.subheadline)
+                    HStack {
+                        Text("Треков: \(visible.count)")
+                        Spacer()
+                        Text(timeString(visible.reduce(0) { $0 + $1.duration }))
+                    }.font(.caption).foregroundColor(.secondary)
+                }.padding(.horizontal)
                 List {
+                    if visible.isEmpty {
+                        Text("Нет подходящих треков").foregroundColor(.secondary)
+                    }
                     ForEach(visible) { track in
                         HStack(spacing: 8) {
                             if selectionMode {
