@@ -24,7 +24,7 @@ struct MiniPlayer: View {
             .padding(10)
             .background { if !glass { RoundedRectangle(cornerRadius: 20).fill(.ultraThinMaterial) } }
             .overlay { if !glass { RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.16), lineWidth: 1).allowsHitTesting(false) } }
-            .modifier(GlassPanel(enabled: glass, radius: 26))
+            .modifier(GlassPanel(enabled: glass, radius: 26, interactive: true))
         }.buttonStyle(.plain)
     }
 }
