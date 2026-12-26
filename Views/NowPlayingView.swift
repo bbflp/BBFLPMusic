@@ -9,6 +9,8 @@ struct NowPlayingView: View {
     @State private var scrubTime = 0.0
     @State private var showPhotoPicker = false
     @State private var showQueue = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showSleep = false
 
     var body: some View {
         ZStack {
@@ -20,6 +22,7 @@ struct NowPlayingView: View {
                     Text("СЕЙЧАС ИГРАЕТ").font(.caption.bold()).tracking(2)
                     Spacer()
                     Menu {
+                        Button { showSleep = true } label: { Label("Таймер сна", systemImage: "moon.zzz") }
                         Button { showQueue = true } label: { Label("Очередь воспроизведения", systemImage: "text.line.first.and.arrowtriangle.forward") }
                         Button { showPhotoPicker = true } label: { Label("Изменить обложку", systemImage: "photo") }
                         Button { player.shuffle.toggle() } label: { Label(player.shuffle ? "Выключить перемешивание" : "Перемешать", systemImage: "shuffle") }
@@ -31,7 +34,12 @@ struct NowPlayingView: View {
                 }.padding(.horizontal, 24)
 
                 if let track = player.currentTrack {
-                    ArtworkView(track: track, size: 310)
+                    ArtworkView(track: track, size: min(310, UIScreen.main.bounds.width - 64))
+                        .id(track.id)
+                        .transition(.opacity)
+                        .scaleEffect(player.isPlaying ? 1 : 0.94)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: player.isPlaying)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: track.id)
                         .padding(.top, 12)
                         .onTapGesture { showPhotoPicker = true }
                     VStack(spacing: 8) {
@@ -85,6 +93,15 @@ struct NowPlayingView: View {
                                 .foregroundColor(player.repeatMode == .off ? .primary : .accentColor)
                         }
                     }.font(.title2)
+                    HStack(spacing: 32) {
+                        Button { player.seek(player.currentTime - 15) } label: { Image(systemName: "gobackward.15") }
+                        Button { showSleep = true } label: {
+                            Label(player.stopAfterTrack ? "До конца" : player.sleepDeadline != nil ? timeString(player.sleepRemaining) : "Сон", systemImage: "moon.zzz")
+                                .font(.subheadline.monospacedDigit())
+                        }
+                        Button { showQueue = true } label: { Image(systemName: "list.bullet") }
+                        Button { player.seek(player.currentTime + 15) } label: { Image(systemName: "goforward.15") }
+                    }.font(.title3)
                     HStack {
                         Image(systemName: "speaker.fill")
                         Slider(value: Binding(get: { Double(player.volume) }, set: { player.setVolume($0) }))
@@ -103,6 +120,14 @@ struct NowPlayingView: View {
                     library.updateCover(trackID: id, imageData: data)
                 }
             }
+        }
+        .confirmationDialog("Таймер сна", isPresented: $showSleep, titleVisibility: .visible) {
+            ForEach([5, 15, 30, 45, 60, 90], id: \.self) { minutes in
+                Button("\(minutes) мин") { player.setSleepTimer(minutes: minutes) }
+            }
+            Button("После текущего трека") { player.cancelSleepTimer(); player.stopAfterTrack = true }
+            Button("Отключить таймер", role: .destructive) { player.cancelSleepTimer() }
+            Button("Отмена", role: .cancel) {}
         }
         .sheet(isPresented: $showQueue) {
             QueueView().environmentObject(library).environmentObject(player)
@@ -153,6 +178,13 @@ struct QueueView: View {
                 .onMove { library.moveQueue(from: $0, to: $1) }
             }
             .navigationTitle("Очередь")
+            .safeAreaInset(edge: .bottom) {
+                HStack {
+                    Text("Треков: \(library.queuedTracks.count)")
+                    Spacer()
+                    Text(timeString(library.queuedTracks.reduce(0) { $0 + $1.duration }))
+                }.font(.caption).padding().background(.regularMaterial)
+            }
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { Button("Готово") { dismiss() } }
                 ToolbarItem(placement: .navigationBarTrailing) { EditButton() }
