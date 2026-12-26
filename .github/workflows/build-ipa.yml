@@ -2,7 +2,7 @@ name: Build IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, r1.2-stability, r1.3-library-queue, r1.4-track-editor, r1.5-smart-library, r1.6-listening]
+    branches: [main, r1.2-stability, r1.3-library-queue, r1.4-track-editor, r1.5-smart-library, r1.6-listening, r1.7-personalization]
 permissions:
   contents: write
 jobs:
@@ -39,10 +39,10 @@ jobs:
           path: build.log
           if-no-files-found: ignore
       - name: Publish IPA release
-        if: github.ref == 'refs/heads/r1.6-listening'
+        if: github.ref == 'refs/heads/r1.7-personalization'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          tag="r1.6-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" BBFLPMusic.ipa --target "$GITHUB_SHA" --title "r1.6 Listening Experience - build ${GITHUB_RUN_NUMBER}" --notes "Unsigned IPA for sideloading. Built from r1.6-listening." --latest
+          tag="r1.7-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" BBFLPMusic.ipa --target "$GITHUB_SHA" --title "r1.7 Personalization - build ${GITHUB_RUN_NUMBER}" --notes "Unsigned IPA for sideloading. Built from r1.7-personalization." --latest
