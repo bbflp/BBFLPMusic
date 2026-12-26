@@ -2,7 +2,7 @@ name: Build IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, r1.2-stability, r1.3-library-queue, r1.4-track-editor, r1.5-smart-library, r1.6-listening, r1.7-personalization, r1.7.1-mp4, r2.0-liquid-glass]
+    branches: [main, r1.2-stability, r1.3-library-queue, r1.4-track-editor, r1.5-smart-library, r1.6-listening, r1.7-personalization, r1.7.1-mp4, r2.0-liquid-glass, r2.1-native-glass]
 permissions:
   contents: write
 jobs:
@@ -15,7 +15,11 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          XCODE=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then export DEVELOPER_DIR="$XCODE/Contents/Developer"; fi
           xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${SDK%%.*}" -ge 26 || { echo "iOS 26 SDK required"; exit 1; }
           xcodebuild -project BBFLPMusic.xcodeproj -target BBFLPMusic -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CONFIGURATION_BUILD_DIR="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build 2>&1 | tee build.log
       - name: Package IPA
         shell: bash
@@ -39,10 +43,10 @@ jobs:
           path: build.log
           if-no-files-found: ignore
       - name: Publish IPA release
-        if: github.ref == 'refs/heads/r2.0-liquid-glass'
+        if: github.ref == 'refs/heads/r2.1-native-glass'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          tag="r2.0-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" BBFLPMusic.ipa --target "$GITHUB_SHA" --title "r2.0 Liquid Glass - build ${GITHUB_RUN_NUMBER}" --notes "Unsigned IPA for sideloading. Built from r2.0-liquid-glass." --latest
+          tag="r2.1-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" BBFLPMusic.ipa --target "$GITHUB_SHA" --title "r2.1 Native Liquid Glass - build ${GITHUB_RUN_NUMBER}" --notes "Unsigned IPA for sideloading. Built from r2.1-native-glass." --latest
