@@ -1,6 +1,7 @@
 import UIKit
 import Foundation
 import CryptoKit
+import AVFoundation
 
 final class ImportCoordinator {
     static let shared = ImportCoordinator()
@@ -11,7 +12,7 @@ final class ImportCoordinator {
             let granted = url.startAccessingSecurityScopedResource()
             defer { if granted { url.stopAccessingSecurityScopedResource() } }
             let ext = url.pathExtension.lowercased()
-            guard ["mp3", "m4a", "wav", "flac"].contains(ext) else {
+            guard ["mp3", "m4a", "wav", "flac", "mp4"].contains(ext) else {
                 DispatchQueue.main.async { completion("Неподдерживаемый формат: \(ext)") }; return
             }
             AppPaths.prepare()
@@ -24,6 +25,15 @@ final class ImportCoordinator {
             }
             if let error = copyError ?? coordinationError {
                 DispatchQueue.main.async { completion("\(url.lastPathComponent): \(error.localizedDescription)") }; return
+            }
+            if ext == "mp4" {
+                let asset = AVURLAsset(url: destination)
+                let valid = !asset.hasProtectedContent && !asset.tracks(withMediaType: .audio).isEmpty && (try? AVAudioPlayer(contentsOf: destination)) != nil
+                guard valid else {
+                    try? FileManager.default.removeItem(at: destination)
+                    DispatchQueue.main.async { completion("MP4: защищённый, повреждённый или неподдерживаемый аудиофайл") }
+                    return
+                }
             }
             guard let data = try? Data(contentsOf: destination) else {
                 try? FileManager.default.removeItem(at: destination)
