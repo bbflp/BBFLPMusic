@@ -25,9 +25,10 @@ struct MainView: View {
     @available(iOS 26.0, *)
     private var nativeTabs: some View {
         TabView(selection: $tab) {
-            LibraryView().tabItem { Label("Музыка", systemImage: "music.note.list") }.tag(0)
-            PlaylistView().tabItem { Label("Плейлисты", systemImage: "square.stack") }.tag(1)
-            AppearanceSettingsView().tabItem { Label("Настройки", systemImage: "gearshape") }.tag(2)
+            MusicHomeView(openLibrary: { tab = 1 }).tabItem { Label("Главная", systemImage: "house") }.tag(0)
+            LibraryView().tabItem { Label("Медиатека", systemImage: "music.note.list") }.tag(1)
+            PlaylistView().tabItem { Label("Плейлисты", systemImage: "square.stack") }.tag(2)
+            AppearanceSettingsView().tabItem { Label("Настройки", systemImage: "gearshape") }.tag(3)
         }
         .tabViewBottomAccessory {
             if player.currentTrack != nil {
@@ -42,8 +43,9 @@ struct MainView: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
             VStack(spacing: 0) {
                 Group {
-                    if tab == 0 { LibraryView() }
-                    else if tab == 1 { PlaylistView() }
+                    if tab == 0 { MusicHomeView(openLibrary: { tab = 1 }) }
+                    else if tab == 1 { LibraryView() }
+                    else if tab == 2 { PlaylistView() }
                     else { AppearanceSettingsView() }
                 }
                 if player.currentTrack != nil {
@@ -51,9 +53,10 @@ struct MainView: View {
                         .padding(.horizontal, 12).padding(.bottom, 6)
                 }
                 HStack {
-                    tabButton("Музыка", icon: "music.note.list", index: 0)
-                    tabButton("Плейлисты", icon: "square.stack", index: 1)
-                    tabButton("Настройки", icon: "gearshape", index: 2)
+                    tabButton("Главная", icon: "house", index: 0)
+                    tabButton("Медиатека", icon: "music.note.list", index: 1)
+                    tabButton("Плейлисты", icon: "square.stack", index: 2)
+                    tabButton("Настройки", icon: "gearshape", index: 3)
                 }
                 .padding(.top, 8)
                 .modifier(GlassPanel(enabled: glass, radius: 28))
@@ -164,7 +167,7 @@ struct AppearanceSettingsView: View {
                 }
                 Section {
                     Button("Сбросить оформление", role: .destructive) { reset = true }
-                    Text("BBFLP Music • r2.2").font(.caption).foregroundColor(.secondary)
+                    Text("BBFLP Music • r2.3").font(.caption).foregroundColor(.secondary)
                 }
             }
             .navigationTitle("Персонализация")
@@ -207,5 +210,49 @@ struct GlassPanel: ViewModifier {
                 }
                 .shadow(color: .black.opacity(0.13), radius: 10, x: 0, y: 5)
         } else { content }
+    }
+}
+
+struct MusicHomeView: View {
+    @EnvironmentObject var library: LibraryStore
+    @EnvironmentObject var player: AudioPlayerManager
+    let openLibrary: () -> Void
+    var body: some View {
+        NavigationView {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    Button(action: openLibrary) {
+                        Label("Вся музыка", systemImage: "music.note.list")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding()
+                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                    }.buttonStyle(.plain)
+                    if library.tracks.isEmpty {
+                        Text("Добавь музыку из файлов в медиатеке.").foregroundColor(.secondary)
+                    }
+                    shelf("Недавно добавленные", tracks: Array(library.tracks.sorted { $0.dateAdded > $1.dateAdded }.prefix(12)))
+                    shelf("Избранное", tracks: Array(library.tracks.filter { $0.favorite }.prefix(12)))
+                }.padding()
+            }.navigationTitle("Главная")
+        }.navigationViewStyle(.stack)
+    }
+    private func shelf(_ title: String, tracks: [Track]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.title2.bold())
+            if tracks.isEmpty { Text("Пока пусто").foregroundColor(.secondary) }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(tracks) { track in
+                        Button { player.play(track, queue: tracks) } label: {
+                            VStack(alignment: .leading, spacing: 5) {
+                                ArtworkView(track: track, size: 136)
+                                Text(track.title).font(.subheadline.bold()).lineLimit(1)
+                                Text(track.artist).font(.caption).foregroundColor(.secondary).lineLimit(1)
+                            }.frame(width: 136, alignment: .leading)
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+        }
     }
 }
