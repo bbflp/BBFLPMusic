@@ -6,28 +6,33 @@ struct MainView: View {
     @State private var tab = 0
     @State private var showNowPlaying = false
 
+    @AppStorage("appearanceMotion") private var motion = true
+    @AppStorage("appearanceGradient") private var gradient = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(.systemBackground), Color.accentColor.opacity(0.10)],
+            LinearGradient(colors: [Color(.systemBackground), Color.accentColor.opacity(gradient ? 0.10 : 0)],
                            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
             VStack(spacing: 0) {
                 Group {
                     if tab == 0 { LibraryView() }
-                    else { PlaylistView() }
+                    else if tab == 1 { PlaylistView() }
+                    else { AppearanceSettingsView() }
                 }
                 if player.currentTrack != nil {
-                    MiniPlayer { withAnimation(.spring(response: 0.48, dampingFraction: 0.84)) { showNowPlaying = true } }
+                    MiniPlayer { withAnimation(motion && !reduceMotion ? .spring(response: 0.48, dampingFraction: 0.84) : nil) { showNowPlaying = true } }
                         .padding(.horizontal, 12).padding(.bottom, 6)
                 }
                 HStack {
                     tabButton("Музыка", icon: "music.note.list", index: 0)
                     tabButton("Плейлисты", icon: "square.stack", index: 1)
+                    tabButton("Настройки", icon: "gearshape", index: 2)
                 }
                 .padding(.top, 8).background(.ultraThinMaterial)
             }
         }
         .sheet(isPresented: $showNowPlaying) { NowPlayingView().environmentObject(player).environmentObject(library) }
-        .preferredColorScheme(nil)
     }
 
     private func tabButton(_ title: String, icon: String, index: Int) -> some View {
@@ -38,5 +43,97 @@ struct MainView: View {
             }.foregroundColor(tab == index ? .accentColor : .secondary)
             .frame(maxWidth: .infinity)
         }.buttonStyle(.plain)
+    }
+}
+
+
+enum AppearancePalette {
+    static let names = ["Синий", "Оранжевый", "Бирюзовый", "Фиолетовый", "Розовый", "Зелёный", "Монохром"]
+    static func color(_ index: Int) -> Color {
+        switch index {
+        case 1: return .orange
+        case 2: return .teal
+        case 3: return .purple
+        case 4: return .pink
+        case 5: return .green
+        case 6: return .primary
+        default: return .blue
+        }
+    }
+}
+
+struct AppearanceSettingsView: View {
+    @AppStorage("appearanceTheme") private var theme = 0
+    @AppStorage("appearanceAccent") private var accent = 0
+    @AppStorage("appearanceRows") private var rows = 1
+    @AppStorage("appearanceCovers") private var covers = true
+    @AppStorage("appearanceGradient") private var gradient = true
+    @AppStorage("appearancePlayerBackground") private var background = 0
+    @AppStorage("appearanceCoverSize") private var coverSize = 1
+    @AppStorage("appearanceMotion") private var motion = true
+    @State private var reset = false
+
+    var body: some View {
+        NavigationView {
+            Form {
+                Section("Тема") {
+                    Picker("Оформление", selection: $theme) {
+                        Text("Системная").tag(0)
+                        Text("Светлая").tag(1)
+                        Text("Тёмная").tag(2)
+                    }.pickerStyle(.segmented)
+                    Picker("Акцент", selection: $accent) {
+                        ForEach(AppearancePalette.names.indices, id: \.self) { i in
+                            Label(AppearancePalette.names[i], systemImage: "circle.fill")
+                                .foregroundColor(AppearancePalette.color(i)).tag(i)
+                        }
+                    }
+                    HStack {
+                        ForEach(AppearancePalette.names.indices, id: \.self) { i in
+                            Button { accent = i } label: {
+                                Circle().fill(AppearancePalette.color(i))
+                                    .frame(width: 28, height: 28)
+                                    .overlay(Circle().strokeBorder(Color.primary, lineWidth: accent == i ? 3 : 0))
+                            }.buttonStyle(.plain).accessibilityLabel(AppearancePalette.names[i])
+                            if i < AppearancePalette.names.count - 1 { Spacer(minLength: 2) }
+                        }
+                    }
+                }
+                Section("Медиатека") {
+                    Picker("Размер строк", selection: $rows) {
+                        Text("Компактный").tag(0)
+                        Text("Обычный").tag(1)
+                        Text("Крупный").tag(2)
+                    }
+                    Toggle("Обложки в списке", isOn: $covers)
+                    Toggle("Акцентный градиент", isOn: $gradient)
+                }
+                Section("Плеер") {
+                    Picker("Фон", selection: $background) {
+                        Text("Размытая обложка").tag(0)
+                        Text("Акцентный градиент").tag(1)
+                        Text("Однотонный").tag(2)
+                    }
+                    Picker("Размер обложки", selection: $coverSize) {
+                        Text("Маленькая").tag(0)
+                        Text("Обычная").tag(1)
+                        Text("Большая").tag(2)
+                    }
+                    Toggle("Анимации плеера", isOn: $motion)
+                }
+                Section {
+                    Button("Сбросить оформление", role: .destructive) { reset = true }
+                    Text("BBFLP Music • r1.7").font(.caption).foregroundColor(.secondary)
+                }
+            }
+            .navigationTitle("Персонализация")
+            .confirmationDialog("Сбросить оформление?", isPresented: $reset, titleVisibility: .visible) {
+                Button("Сбросить", role: .destructive) {
+                    theme = 0; accent = 0; rows = 1; covers = true; gradient = true
+                    background = 0; coverSize = 1; motion = true
+                }
+                Button("Отмена", role: .cancel) {}
+            } message: { Text("Музыка и плейлисты останутся без изменений.") }
+        }.navigationViewStyle(.stack)
     }
 }
