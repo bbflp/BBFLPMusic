@@ -12,6 +12,8 @@ struct Track: Identifiable, Codable, Hashable {
     // Optional fields keep libraries created by r1.0-r1.2 readable.
     var contentHash: String?
     var isFavorite: Bool?
+    var genre: String?
+    var year: String?
 
     var favorite: Bool { isFavorite ?? false }
     var fileURL: URL { AppPaths.music.appendingPathComponent(fileName) }
