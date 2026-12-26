@@ -2,7 +2,7 @@ name: Build IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, r1.2-stability, r1.3-library-queue, r1.4-track-editor, r1.5-smart-library, r1.6-listening, r1.7-personalization, r1.7.1-mp4, r2.0-liquid-glass, r2.1-native-glass, r2.2-native-ui]
+    branches: [main, r1.2-stability, r1.3-library-queue, r1.4-track-editor, r1.5-smart-library, r1.6-listening, r1.7-personalization, r1.7.1-mp4, r2.0-liquid-glass, r2.1-native-glass, r2.2-native-ui, r2.3-player-library]
 permissions:
   contents: write
 jobs:
@@ -43,10 +43,10 @@ jobs:
           path: build.log
           if-no-files-found: ignore
       - name: Publish IPA release
-        if: github.ref == 'refs/heads/r2.2-native-ui'
+        if: github.ref == 'refs/heads/r2.3-player-library'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          tag="r2.2-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" BBFLPMusic.ipa --target "$GITHUB_SHA" --title "r2.2 Native UI - build ${GITHUB_RUN_NUMBER}" --notes "Unsigned IPA for sideloading. Built from r2.2-native-ui." --latest
+          tag="r2.3-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" BBFLPMusic.ipa --target "$GITHUB_SHA" --title "r2.3 Player and Library - build ${GITHUB_RUN_NUMBER}" --notes "Unsigned IPA for sideloading. Built from r2.3-player-library." --latest
