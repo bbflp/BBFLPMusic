@@ -19,7 +19,7 @@ struct NowPlayingView: View {
     var body: some View {
         ZStack {
             background.allowsHitTesting(false)
-            VStack(spacing: 22) {
+            VStack(spacing: 14) {
                 HStack {
                     Button { dismiss() } label: { Image(systemName: "chevron.down").font(.title3.bold()) }
                     Spacer()
@@ -38,13 +38,13 @@ struct NowPlayingView: View {
                 }.padding(.horizontal, 24)
 
                 if let track = player.currentTrack {
-                    ArtworkView(track: track, size: min(coverSize == 0 ? 220 : coverSize == 2 ? 350 : 310, UIScreen.main.bounds.width - 64, UIScreen.main.bounds.height * 0.36))
+                    ArtworkView(track: track, size: min(UIScreen.main.bounds.width - (coverSize == 0 ? 100 : coverSize == 2 ? 24 : 36), UIScreen.main.bounds.height * 0.45))
                         .id(track.id)
                         .transition(.opacity)
                         .scaleEffect(player.isPlaying || !motion || reduceMotion ? 1 : 0.94)
                         .animation(reduceMotion || !motion ? nil : .easeInOut(duration: 0.25), value: player.isPlaying)
                         .animation(reduceMotion || !motion ? nil : .easeInOut(duration: 0.25), value: track.id)
-                        .padding(.top, 12)
+                        .padding(.top, 4)
                         .onTapGesture { showPhotoPicker = true }
                     VStack(spacing: 8) {
                         Text(track.title).font(.title2.bold()).lineLimit(1)
