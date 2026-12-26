@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MiniPlayer: View {
     @EnvironmentObject var player: AudioPlayerManager
+    @AppStorage("appearanceGlass") private var glass = false
     let open: () -> Void
     var body: some View {
         Button(action: open) {
@@ -20,8 +21,10 @@ struct MiniPlayer: View {
                 Button { player.next() } label: { Image(systemName: "forward.end.fill") }
                     .buttonStyle(.plain)
             }
-            .padding(10).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.16), lineWidth: 1))
+            .padding(10)
+            .background { if !glass { RoundedRectangle(cornerRadius: 20).fill(.ultraThinMaterial) } }
+            .overlay { if !glass { RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.16), lineWidth: 1).allowsHitTesting(false) } }
+            .modifier(GlassPanel(enabled: glass, radius: 26))
         }.buttonStyle(.plain)
     }
 }
