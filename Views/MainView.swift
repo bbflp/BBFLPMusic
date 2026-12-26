@@ -12,6 +12,31 @@ struct MainView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        Group {
+            if glass, #available(iOS 26.0, *) {
+                nativeTabs
+            } else {
+                classicTabs
+            }
+        }
+        .sheet(isPresented: $showNowPlaying) { NowPlayingView().environmentObject(player).environmentObject(library) }
+    }
+
+    @available(iOS 26.0, *)
+    private var nativeTabs: some View {
+        TabView(selection: $tab) {
+            LibraryView().tabItem { Label("Музыка", systemImage: "music.note.list") }.tag(0)
+            PlaylistView().tabItem { Label("Плейлисты", systemImage: "square.stack") }.tag(1)
+            AppearanceSettingsView().tabItem { Label("Настройки", systemImage: "gearshape") }.tag(2)
+        }
+        .tabViewBottomAccessory {
+            if player.currentTrack != nil {
+                MiniPlayer { showNowPlaying = true }
+            }
+        }
+    }
+
+    private var classicTabs: some View {
         ZStack {
             LinearGradient(colors: [Color(.systemBackground), Color.accentColor.opacity(gradient ? 0.10 : 0)],
                            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
@@ -37,7 +62,6 @@ struct MainView: View {
                 .background { if !glass { Rectangle().fill(.ultraThinMaterial) } }
             }
         }
-        .sheet(isPresented: $showNowPlaying) { NowPlayingView().environmentObject(player).environmentObject(library) }
     }
 
     private func tabButton(_ title: String, icon: String, index: Int) -> some View {
@@ -140,7 +164,7 @@ struct AppearanceSettingsView: View {
                 }
                 Section {
                     Button("Сбросить оформление", role: .destructive) { reset = true }
-                    Text("BBFLP Music • r2.1").font(.caption).foregroundColor(.secondary)
+                    Text("BBFLP Music • r2.2").font(.caption).foregroundColor(.secondary)
                 }
             }
             .navigationTitle("Персонализация")
